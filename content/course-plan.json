@@ -224,7 +224,12 @@
             "https://arxiv.org/abs/1409.7495",
             "https://arxiv.org/abs/1711.03213"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/domain-adaptation.html"
+          ],
+          "review": "domain-adaptation-practice",
+          "mastery": "domain-adaptation"
         },
         {
           "id": "ood-generalization",
@@ -234,7 +239,12 @@
             "https://arxiv.org/abs/2007.01434",
             "https://arxiv.org/abs/2006.16241"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/ood-generalization.html"
+          ],
+          "review": "ood-generalization-practice",
+          "mastery": "ood-generalization"
         },
         {
           "id": "uncertainty-reliability",
@@ -246,7 +256,12 @@
             "https://arxiv.org/abs/1912.02757",
             "https://youtu.be/nIj8aq-rHJs"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/uncertainty-reliability.html"
+          ],
+          "review": "uncertainty-reliability-practice",
+          "mastery": "uncertainty-reliability"
         }
       ]
     },

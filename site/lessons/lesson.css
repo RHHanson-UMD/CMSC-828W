@@ -20,6 +20,7 @@
 .figure-controls{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;align-items:flex-end;margin-bottom:.9rem}
 .study-page .figure-controls label{display:flex;flex-direction:column;gap:.3rem;font-size:.92rem;margin:0;flex:1 1 13rem;max-width:22rem}
 .figure-controls input[type=range]{width:100%;accent-color:var(--mint)}
+.figure-controls select{font:inherit;font-size:.92rem;padding:.35rem .5rem;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--ink)}
 .figure-controls output{font-weight:700;color:var(--ink)}
 .figure-buttons{display:flex;flex-wrap:wrap;gap:.6rem;margin:.2rem 0 .9rem}
 .figure-buttons button{padding:.45rem .9rem;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
@@ -32,6 +33,7 @@
 .legend li::before{content:"";display:inline-block;width:1.5em;height:0;border-top:3px var(--style,solid) var(--swatch);vertical-align:middle;margin-right:.45em}
 .lesson-sources li{margin-block:.5rem}
 .lesson .worked ol>li{margin-block:.45rem}
+.lesson .table-scroll{overflow-x:auto;max-width:100%}
 .lesson table.numbers{border-collapse:collapse;margin:.8rem 0;font-variant-numeric:tabular-nums}
 .lesson table.numbers th,.lesson table.numbers td{border:1px solid var(--line);padding:.3rem .6rem;text-align:right}
 .lesson table.numbers th{color:var(--muted);font-weight:600}

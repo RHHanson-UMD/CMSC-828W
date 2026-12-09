@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Domain adaptation | Learning Lab</title><meta name="description" content="Training on a labelled source distribution and predicting on a shifted target: the bound on target error by source error, a divergence between the domains and the best joint error, and feature alignment by gradient reversal, with an interactive figure."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./domain-adaptation.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#setting">Source, target and the errors of a classifier</a><a href="#bound">The adaptation bound</a><a href="#alignment">Aligning features by gradient reversal</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Beyond i.i.d. data</p><h1>Domain adaptation</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A classifier is trained on labelled data from one distribution, the source, and used on another, the target, for which only unlabelled inputs are available. This page states a bound on the target error in terms of three quantities, proves it in three lines, and says which of its terms can be measured and which cannot. It then describes the methods that try to shrink the measurable divergence term by learning features on which the two domains look alike.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="setting"><h3>Source, target and the errors of a classifier</h3>
+<p>The source distribution <i>𝒟</i><sub>S</sub> and the target distribution <i>𝒟</i><sub>T</sub> are distributions over pairs (<b>x</b>, <i>y</i>) with <i>y</i> ∈ {0, 1}. The learner sees a labelled sample from <i>𝒟</i><sub>S</sub> and an unlabelled sample of inputs from <i>𝒟</i><sub>T</sub>. For a classifier <i>h</i> from a hypothesis class <i>ℋ</i>, its errors on the two domains and the rate at which two classifiers disagree are</p>
+<p class="eq"><i>ε</i><sub>S</sub>(<i>h</i>) = <i>P</i><sub>(<b>x</b>, <i>y</i>) ∼ <i>𝒟</i><sub>S</sub></sub>(<i>h</i>(<b>x</b>) ≠ <i>y</i>), &nbsp;&nbsp; <i>ε</i><sub>T</sub>(<i>h</i>) = <i>P</i><sub>(<b>x</b>, <i>y</i>) ∼ <i>𝒟</i><sub>T</sub></sub>(<i>h</i>(<b>x</b>) ≠ <i>y</i>), &nbsp;&nbsp; <i>ε</i><sub>S</sub>(<i>h</i>, <i>h</i>′) = <i>P</i><sub><b>x</b> ∼ <i>𝒟</i><sub>S</sub></sub>(<i>h</i>(<b>x</b>) ≠ <i>h</i>′(<b>x</b>)),</p>
+<p>and <i>ε</i><sub>T</sub>(<i>h</i>, <i>h</i>′) likewise on target inputs. The goal is a small <i>ε</i><sub>T</sub>(<i>h</i>) without target labels. Nothing can be promised in general: if the target relabels the same inputs, no amount of source data helps. A guarantee has to say how the two domains are related, and the bound below does so through two numbers. Some references write the errors with deterministic labelling functions <i>f</i><sub>S</sub> and <i>f</i><sub>T</sub> instead of distributions over pairs; the argument is the same.</p>
+</section>
+<section id="bound"><h3>The adaptation bound</h3>
+<p>The symmetric-difference class <i>ℋ</i>Δ<i>ℋ</i> contains, for every pair <i>h</i>, <i>h</i>′ ∈ <i>ℋ</i>, the classifier that outputs 1 where they disagree. Its divergence between the input distributions, and the best joint error, are</p>
+<p class="eq"><i>d</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub>(<i>𝒟</i><sub>S</sub>, <i>𝒟</i><sub>T</sub>) = 2 sup<sub><i>h</i>, <i>h</i>′ ∈ <i>ℋ</i></sub> |<i>ε</i><sub>S</sub>(<i>h</i>, <i>h</i>′) − <i>ε</i><sub>T</sub>(<i>h</i>, <i>h</i>′)|, &nbsp;&nbsp; <i>λ</i> = min<sub><i>h</i> ∈ <i>ℋ</i></sub> (<i>ε</i><sub>S</sub>(<i>h</i>) + <i>ε</i><sub>T</sub>(<i>h</i>)),</p>
+<p>with <i>h</i>* a classifier attaining <i>λ</i>. Then for every <i>h</i> ∈ <i>ℋ</i>,</p>
+<p class="eq"><i>ε</i><sub>T</sub>(<i>h</i>) ≤ <i>ε</i><sub>S</sub>(<i>h</i>) + ½ <i>d</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub>(<i>𝒟</i><sub>S</sub>, <i>𝒟</i><sub>T</sub>) + <i>λ</i>.</p>
+<p><strong>Proof.</strong> If <i>h</i>(<b>x</b>) ≠ <i>y</i>, then <i>h</i>*(<b>x</b>) ≠ <i>y</i> or <i>h</i>(<b>x</b>) ≠ <i>h</i>*(<b>x</b>), so <i>ε</i><sub>T</sub>(<i>h</i>) ≤ <i>ε</i><sub>T</sub>(<i>h</i>*) + <i>ε</i><sub>T</sub>(<i>h</i>, <i>h</i>*). By the definition of the divergence, <i>ε</i><sub>T</sub>(<i>h</i>, <i>h</i>*) ≤ <i>ε</i><sub>S</sub>(<i>h</i>, <i>h</i>*) + ½<i>d</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub>. By the same triangle argument on the source, <i>ε</i><sub>S</sub>(<i>h</i>, <i>h</i>*) ≤ <i>ε</i><sub>S</sub>(<i>h</i>) + <i>ε</i><sub>S</sub>(<i>h</i>*). Adding up gives <i>ε</i><sub>S</sub>(<i>h</i>) + ½<i>d</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub> + <i>ε</i><sub>S</sub>(<i>h</i>*) + <i>ε</i><sub>T</sub>(<i>h</i>*), and the last two terms are <i>λ</i>.</p>
+<p><strong>Reading the terms.</strong> The source error is estimated from labelled source data. The divergence needs only unlabelled inputs from both domains: it is large when some disagreement region of two classifiers in <i>ℋ</i> has very different mass under the two domains. A finite-sample version of the bound replaces both by sample estimates and adds a term that shrinks as the samples grow and grows with the capacity of <i>ℋ</i>. The joint error <i>λ</i> needs target labels, so it cannot be estimated; the bound assumes it is small, that is, that one classifier in <i>ℋ</i> does well on both domains. The bound is an upper bound, not an estimate. It can be loose, and it says nothing once its right side reaches 1, which can happen when the domains are easy to tell apart: ½<i>d</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub> can be as large as 1.</p>
+<p>The divergence is related to how well the domains can be told apart. The same definition with <i>ℋ</i> in place of <i>ℋ</i>Δ<i>ℋ</i> gives <i>d</i><sub><i>ℋ</i></sub>(<i>𝒟</i><sub>S</sub>, <i>𝒟</i><sub>T</sub>) = 2 sup<sub><i>h</i> ∈ <i>ℋ</i></sub> |<i>P</i><sub>S</sub>(<i>h</i>(<b>x</b>) = 1) − <i>P</i><sub>T</sub>(<i>h</i>(<b>x</b>) = 1)|. If <i>ℋ</i> is closed under complements and a domain classifier from <i>ℋ</i> is trained on a balanced mix of source and target inputs, its smallest possible error <i>e</i> satisfies <i>d</i><sub><i>ℋ</i></sub> = 2(1 − 2<i>e</i>): domains that cannot be told apart (<i>e</i> = ½) have divergence 0.</p>
+</section>
+<section id="alignment"><h3>Aligning features by gradient reversal</h3>
+<p>Apply the bound to features instead of raw inputs: a feature map <b>f</b> = <i>G</i><sub>f</sub>(<b>x</b>; <i>θ</i><sub>f</sub>) followed by a label predictor <i>G</i><sub>y</sub>(<b>f</b>; <i>θ</i><sub>y</sub>). If the source and target feature distributions are hard to tell apart, the divergence term is small for classifiers on top of <b>f</b>. A domain classifier <i>G</i><sub>d</sub>(<b>f</b>; <i>θ</i><sub>d</sub>) tries to tell them apart, and the feature map is trained to defeat it while keeping the labels predictable. With <i>L</i><sub>y</sub> the label loss on labelled source examples and <i>L</i><sub>d</sub> the domain-classification loss on source and target inputs, the training objective is</p>
+<p class="eq"><i>E</i>(<i>θ</i><sub>f</sub>, <i>θ</i><sub>y</sub>, <i>θ</i><sub>d</sub>) = <i>L</i><sub>y</sub>(<i>θ</i><sub>f</sub>, <i>θ</i><sub>y</sub>) − <i>γ</i> <i>L</i><sub>d</sub>(<i>θ</i><sub>f</sub>, <i>θ</i><sub>d</sub>),</p>
+<p>minimized over <i>θ</i><sub>f</sub> and <i>θ</i><sub>y</sub> and maximized over <i>θ</i><sub>d</sub>, which is the same as the domain classifier minimizing its own loss <i>L</i><sub>d</sub>. The gradient-reversal source writes <i>λ</i> for the weight <i>γ</i>; this page keeps <i>λ</i> for the joint error.</p>
+<div class="pseudocode"><p>One step of training with a gradient-reversal layer</p><ol>
+<li>Input: a labelled source batch, an unlabelled target batch, step size <i>η</i>, weight <i>γ</i>.</li>
+<li>Compute the features <b>f</b> of both batches; pass them on unchanged to the label predictor (source only) and, through the reversal layer, to the domain classifier.</li>
+<li>Compute <i>L</i><sub>y</sub> on the source labels and <i>L</i><sub>d</sub> on the domain labels (source 0, target 1).</li>
+<li><i>θ</i><sub>y</sub> ← <i>θ</i><sub>y</sub> − <i>η</i>∇<sub><i>θ</i><sub>y</sub></sub><i>L</i><sub>y</sub>.</li>
+<li><i>θ</i><sub>d</sub> ← <i>θ</i><sub>d</sub> − <i>η</i>∇<sub><i>θ</i><sub>d</sub></sub><i>L</i><sub>d</sub>.</li>
+<li><i>θ</i><sub>f</sub> ← <i>θ</i><sub>f</sub> − <i>η</i>(∇<sub><i>θ</i><sub>f</sub></sub><i>L</i><sub>y</sub> − <i>γ</i>∇<sub><i>θ</i><sub>f</sub></sub><i>L</i><sub>d</sub>): the reversal layer is the identity going forward and multiplies the gradient by −<i>γ</i> going back.</li></ol></div>
+<p>Steps 4 to 6 come out of one ordinary backward pass, which is what makes the method easy to add to an existing network; the source also raises <i>γ</i> gradually from 0 during training. A second line of work also aligns the domains in input space: an image-to-image translation network, trained adversarially, makes source images look like target images; a cycle-consistency loss asks that translating to the target style and back returns the original, and a semantic-consistency loss asks that a fixed source classifier gives the same label before and after translation. The task model is then trained on the translated images with their source labels, together with feature-level alignment.</p>
+<p>Alignment has a limit that the bound makes visible. Making the marginal feature distributions match lowers the divergence term but can raise <i>λ</i>: if features of target class 1 are matched with those of source class 0, no classifier on those features does well on both domains. This is a real risk when the class proportions differ between the domains, since then matching the marginals exactly forces some of the classes to be mismatched.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A seeded source sample of 60 points per class: class 1 around (1, 0), class 0 around (−1, 0), standard deviation <i>σ</i> = 0.5 in each direction. The target sample is drawn from the same mixture rotated by the chosen angle. The solid line is a linear discriminant fitted on the source sample alone; the dashed line is the half-plane with the smallest joint error <i>λ̂</i>, found by a search over 720 directions using target labels the learner would not have. Errors are fractions of each sample. The bound also holds with the two samples in place of the distributions, so the divergence term for these samples must be at least the last readout; the search can only overestimate <i>λ̂</i>, which keeps that readout a valid lower bound.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="da-angle">Rotation of the target (degrees): <output for="da-angle" id="da-angle-out">30</output><input id="da-angle" type="range" min="0" max="90" step="5" value="30"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="da-new">New samples</button><button type="button" id="da-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">class 1</li><li style="--swatch:var(--warm)">class 0</li><li style="--swatch:var(--ink)">source classifier</li><li style="--swatch:var(--violet);--style:dashed">best joint half-plane</li></ul>
+<figure><svg id="da-plot" role="img" aria-labelledby="da-plot-title"><title id="da-plot-title">Source and rotated target samples of two classes, with the source classifier and the best joint half-plane</title></svg>
+<figcaption>Filled marks: source sample. Hollow marks: target sample. Circles are class 1 and squares class 0.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Source error <i>ε̂</i><sub>S</sub>(<i>h</i>)</span><output id="da-es">—</output></div>
+<div><span>Target error <i>ε̂</i><sub>T</sub>(<i>h</i>)</span><output id="da-et">—</output></div>
+<div><span>Best joint error <i>λ̂</i> (needs target labels)</span><output id="da-lambda">—</output></div>
+<div><span>½<i>d̂</i><sub><i>ℋ</i>Δ<i>ℋ</i></sub> is at least max(0, <i>ε̂</i><sub>T</sub> − <i>ε̂</i><sub>S</sub> − <i>λ̂</i>)</span><output id="da-gap">—</output></div>
+<div><span>Sample seed</span><output id="da-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take the figure's distributions exactly: classes with equal probability, means ±(1, 0) in the source, <i>σ</i> = 0.5, and a target rotated by 60°. Let <i>h</i> predict class 1 when <i>x</i><sub>1</sub> &gt; 0, the best linear rule for the source.</p>
+<ol>
+<li>Source error: a class-1 point is misclassified when its first coordinate falls below 0, two standard deviations below its mean, so <i>ε</i><sub>S</sub>(<i>h</i>) = <i>Φ</i>(−1/0.5) = <i>Φ</i>(−2) ≈ 0.0228, and the same for class 0.</li>
+<li>Target error: the rotated class-1 mean is (cos 60°, sin 60°) = (0.5, 0.866), whose first coordinate is 0.5, one standard deviation from the boundary. So <i>ε</i><sub>T</sub>(<i>h</i>) = <i>Φ</i>(−0.5/0.5) = <i>Φ</i>(−1) ≈ 0.1587, about seven times the source error.</li>
+<li>Joint error: a line through the origin with unit normal at angle <i>φ</i> errs with probability <i>Φ</i>(−cos <i>φ</i>/0.5) on the source and <i>Φ</i>(−cos(60° − <i>φ</i>)/0.5) on the target. The bisector <i>φ</i> = 30° gives <i>λ</i> = 2<i>Φ</i>(−cos 30°/0.5) = 2<i>Φ</i>(−√3) ≈ 0.0833; a search over angles and offsets finds no half-plane with a smaller sum.</li>
+<li>Since the bound holds, the divergence term for these two distributions is at least 0.1587 − 0.0228 − 0.0833 ≈ 0.0526. A small source error and a small <i>λ</i> do not make the target error small by themselves: the divergence term has to account for the rest.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1409.7495">Unsupervised Domain Adaptation by Backpropagation (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1711.03213">CyCADA: Cycle-Consistent Adversarial Domain Adaptation (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="poisoning.html">Builds on: Poisoning and backdoor attacks</a><a rel="next" href="ood-generalization.html">Next: Out-of-distribution generalization</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

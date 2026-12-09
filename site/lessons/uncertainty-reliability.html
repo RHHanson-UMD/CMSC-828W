@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Uncertainty and reliability | Learning Lab</title><meta name="description" content="When a network's confidence can be trusted: calibration and expected calibration error, temperature scaling, deep ensembles, distance-aware single models and out-of-distribution detection, with an interactive reliability diagram."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./uncertainty-reliability.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#calibration">Calibration and expected calibration error</a><a href="#ensembles">Ensembles</a><a href="#distance-aware">Distance awareness and out-of-distribution detection</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Beyond i.i.d. data</p><h1>Uncertainty and reliability</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A reliable classifier is accurate and also knows when it is likely to be wrong: its confidence matches its accuracy, it becomes less sure on inputs unlike its training data, and it can flag such inputs. This page defines calibration and the expected calibration error, shows how a single temperature can fix an overconfident model, and describes three ways to get better uncertainty from deep networks: ensembles, models whose uncertainty grows with distance from the training data, and large pretrained models.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="calibration"><h3>Calibration and expected calibration error</h3>
+<p>A classifier gives class probabilities <i>p̂</i><sub><i>k</i></sub>(<b>x</b>), predicts <i>ŷ</i> = argmax<sub><i>k</i></sub> <i>p̂</i><sub><i>k</i></sub>(<b>x</b>) and has confidence <i>c</i>(<b>x</b>) = max<sub><i>k</i></sub> <i>p̂</i><sub><i>k</i></sub>(<b>x</b>). It is <strong>calibrated</strong> if <i>P</i>(<i>ŷ</i> = <i>y</i> | <i>c</i>(<b>x</b>) = <i>c</i>) = <i>c</i> for every <i>c</i>: of the predictions made with confidence 0.8, eight in ten are right. To measure this on <i>n</i> test predictions, group them into bins <i>B</i><sub>1</sub>, …, <i>B</i><sub><i>M</i></sub> and compare each bin's accuracy with its mean confidence:</p>
+<p class="eq">acc(<i>B</i><sub><i>m</i></sub>) = (1/|<i>B</i><sub><i>m</i></sub>|) Σ<sub><i>i</i> ∈ <i>B</i><sub><i>m</i></sub></sub> 1[<i>ŷ</i><sub><i>i</i></sub> = <i>y</i><sub><i>i</i></sub>], &nbsp;&nbsp; conf(<i>B</i><sub><i>m</i></sub>) = (1/|<i>B</i><sub><i>m</i></sub>|) Σ<sub><i>i</i> ∈ <i>B</i><sub><i>m</i></sub></sub> <i>c</i><sub><i>i</i></sub>, &nbsp;&nbsp; ECE = Σ<sub><i>m</i></sub> (|<i>B</i><sub><i>m</i></sub>|/<i>n</i>) |acc(<i>B</i><sub><i>m</i></sub>) − conf(<i>B</i><sub><i>m</i></sub>)|.</p>
+<p>Two binnings are common. <strong>Equal-width</strong> bins split the confidence range into <i>M</i> intervals (0, 1/<i>M</i>], (1/<i>M</i>, 2/<i>M</i>], …, ((<i>M</i> − 1)/<i>M</i>, 1]. <strong>Equal-mass</strong> bins sort the predictions by confidence and cut them into <i>M</i> groups of equal size (sizes differ by at most one when <i>M</i> does not divide <i>n</i>). The two give different numbers on the same predictions, so a reported ECE should say which binning and how many bins it used. Even a perfectly calibrated model has ECE above 0 on a finite sample, because each bin's accuracy is a noisy estimate. A <strong>reliability diagram</strong> plots each bin's accuracy against its confidence; a calibrated model lies on the diagonal, and an overconfident one below it.</p>
+<p><strong>Temperature scaling</strong> divides the logits <b>z</b> by one number <i>T</i> &gt; 0 before the softmax, <i>p̂</i> = softmax(<b>z</b>/<i>T</i>), with <i>T</i> chosen to minimize the negative log-likelihood on held-out validation data. <i>T</i> &gt; 1 softens overconfident predictions. Dividing every logit by the same positive number keeps their order, so the predicted class, and the accuracy, do not change.</p>
+</section>
+<section id="ensembles"><h3>Ensembles</h3>
+<p>A deep ensemble trains <i>M</i> copies of a network from different random initializations, and with different data orders, and averages their predicted probabilities:</p>
+<p class="eq"><i>p̄</i>(<i>y</i> | <b>x</b>) = (1/<i>M</i>) Σ<sub><i>m</i></sub> <i>p</i>(<i>y</i> | <b>x</b>; <i>θ</i><sub><i>m</i></sub>).</p>
+<p>Where the members disagree, the average is less confident, which is what is wanted on unfamiliar inputs. The loss-landscape source compares the solutions reached from different random initializations with solutions sampled around one trained network, for example by weight averaging, dropout or a local Gaussian approximation. It finds that independent runs make much more different predictions, and offers that diversity in function space as a reason why ensembles of independent runs improve accuracy and calibration, including under distribution shift, more than sampling around a single solution does. The price is <i>M</i> times the training and prediction cost.</p>
+</section>
+<section id="distance-aware"><h3>Distance awareness and out-of-distribution detection</h3>
+<p>A softmax classifier can be highly confident far from all training data, because its confidence depends on the distance to a decision boundary, not on the distance to the data. A <strong>distance-aware</strong> model's uncertainty grows as the input moves away from the training data. One single-model recipe has two parts: spectral normalization of the hidden layers, which bounds how much each layer can stretch distances, so that, together with residual connections, distances in the input are roughly kept in the hidden representation; and a Gaussian-process output layer, approximated with random features, whose predictive variance grows with the distance from the training data in that representation. It needs one forward pass, unlike an ensemble.</p>
+<p><strong>Out-of-distribution detection</strong> turns an uncertainty score <i>s</i>(<b>x</b>) into a decision: flag <b>x</b> when <i>s</i>(<b>x</b>) exceeds a threshold. Common scores are one minus the largest softmax probability, the predictive entropy −Σ<sub><i>k</i></sub> <i>p̄</i><sub><i>k</i></sub> log <i>p̄</i><sub><i>k</i></sub>, a distance in feature space, or a Gaussian-process variance. A threshold-free measure is the AUROC: the probability that a random out-of-distribution input gets a higher score than a random in-distribution input. A further source treats reliability as a list of tasks, among them calibration, selective prediction, robustness to covariate shift, out-of-distribution detection and adaptation from few examples, and reports that large pretrained models extended with an efficient ensemble and a Gaussian-process output layer do well on many of these tasks at once.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A seeded test set of 1500 examples with three classes. Each example has true class probabilities softmax(<b>u</b>), where the entries of <b>u</b> are independent with standard deviation 1.2, and its label is drawn from them. The model's logits are 2.5<b>u</b>: it ranks the classes exactly as the truth does but is overconfident, so dividing its logits by <i>T</i> = 2.5 recovers the true probabilities. The diagram uses ten <strong>equal-width</strong> bins; the readouts also give the ECE with ten equal-mass bins.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="ur-t">Temperature <i>T</i>: <output for="ur-t" id="ur-t-out">1</output><input id="ur-t" type="range" min="0.5" max="5" step="0.1" value="1"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="ur-fit">Fit T by likelihood</button><button type="button" id="ur-new">New data</button><button type="button" id="ur-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">accuracy in the bin</li><li style="--swatch:var(--warm)">gap to the bin's mean confidence</li><li style="--swatch:var(--muted);--style:dashed">perfect calibration</li></ul>
+<figure><svg id="ur-plot" role="img" aria-labelledby="ur-plot-title"><title id="ur-plot-title">Reliability diagram: accuracy against confidence in ten equal-width bins</title></svg>
+<figcaption>Each bar is one equal-width confidence bin. The bar's height is the bin's accuracy; the outlined box runs from there to the bin's mean confidence, marked with a tick.</figcaption></figure>
+<figure><svg id="ur-counts" role="img" aria-labelledby="ur-counts-title"><title id="ur-counts-title">Number of predictions in each confidence bin</title></svg>
+<figcaption>How many predictions fall in each bin: the weights |<i>B</i><sub><i>m</i></sub>|/<i>n</i> in the ECE.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Accuracy</span><output id="ur-acc">—</output></div>
+<div><span>Mean confidence</span><output id="ur-conf">—</output></div>
+<div><span>ECE, 10 equal-width bins</span><output id="ur-ece">—</output></div>
+<div><span>ECE, 10 equal-mass bins</span><output id="ur-ecem">—</output></div>
+<div><span>Negative log-likelihood</span><output id="ur-nll">—</output></div>
+<div><span>Data seed</span><output id="ur-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Eight predictions: four with confidence 0.95, of which three are right; two with confidence 0.75, both right; two with confidence 0.55, one right.</p>
+<ol>
+<li>Ten equal-width bins: the predictions fall in (0.9, 1], (0.7, 0.8] and (0.5, 0.6]. The gaps are |0.75 − 0.95| = 0.2, |1 − 0.75| = 0.25 and |0.5 − 0.55| = 0.05.</li>
+<li>Weighting by bin size: ECE = (4/8)(0.2) + (2/8)(0.25) + (2/8)(0.05) = 0.1 + 0.0625 + 0.0125 = 0.175.</li>
+<li>Two equal-mass bins instead: the lower four (0.55, 0.55, 0.75, 0.75) have mean confidence 0.65 and accuracy 3/4 = 0.75; the upper four have mean confidence 0.95 and accuracy 0.75. ECE = ½(0.1) + ½(0.2) = 0.15. The binning changes the number.</li>
+<li>Temperature: logits (2, 0, −1) give confidence e<sup>2</sup>/(e<sup>2</sup> + 1 + e<sup>−1</sup>) ≈ 0.844. With <i>T</i> = 2 the logits become (1, 0, −0.5) and the confidence e/(e + 1 + e<sup>−0.5</sup>) ≈ 0.629; the first class is still predicted.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2207.07411">Plex: Towards Reliability using Pretrained Large Model Extensions (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2205.00403">A Simple Approach to Improve Single-Model Deep Uncertainty via Distance-Awareness (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1912.02757">Deep Ensembles: A Loss Landscape Perspective (arXiv)</a></li>
+<li><a href="https://youtu.be/nIj8aq-rHJs">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="ood-generalization.html">Builds on: Out-of-distribution generalization</a><a rel="next" href="../topics/vaes.html">Next: Variational autoencoders</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
