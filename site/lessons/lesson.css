@@ -1,0 +1,37 @@
+/* Lesson pages (site/lessons/): headings, display equations, numbered pseudocode, the interactive figure, its controls
+   and readouts. Paragraph and list lines keep the site-wide 75ch cap (main#main rule in assets/styles.css). */
+.lesson .lesson-kicker{font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--mint);margin:0 0 .4rem}
+.lesson h1{font:700 clamp(30px,4vw,44px)/1.15 'Space Grotesk',sans-serif;letter-spacing:-.03em;margin:.2rem 0 1rem}
+.lesson h2{font:700 clamp(24px,3vw,30px)/1.2 'Space Grotesk',sans-serif;margin:2.6rem 0 .8rem;padding-top:.6rem;border-top:1px solid var(--line)}
+.lesson h3{font:600 1.15rem/1.3 'Space Grotesk',sans-serif;margin:1.6rem 0 .5rem}
+.lesson section section{margin-block:1.2rem}
+.lesson .lead{font-size:1.05rem}
+.lesson .eq{margin:.9rem 0;padding:.55rem .9rem;border-left:3px solid var(--mint);background:var(--surface);border-radius:0 8px 8px 0;overflow-wrap:anywhere}
+.lesson .eq i,.lesson p i,.lesson li i{font-family:'Times New Roman',Georgia,serif;font-size:1.08em}
+.lesson .note{color:var(--muted);font-size:.92rem}
+.lesson .pseudocode{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.8rem 1rem;margin:1rem 0;max-width:75ch}
+.lesson .pseudocode>p{margin:0 0 .4rem;font-weight:600}
+.lesson .pseudocode ol{margin:0;padding-left:2rem;font:14px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.lesson .pseudocode ol ol{padding-left:1.6rem;list-style:lower-alpha}
+.lesson-figure{margin:1.2rem 0;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:1rem}
+.lesson-figure figure{margin:0}
+.lesson-figure svg{display:block;max-width:100%;height:auto;overflow:hidden}
+.lesson-figure figcaption{font-size:.9rem;color:var(--muted);margin-top:.6rem}
+.figure-controls{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;align-items:flex-end;margin-bottom:.9rem}
+.study-page .figure-controls label{display:flex;flex-direction:column;gap:.3rem;font-size:.92rem;margin:0;flex:1 1 13rem;max-width:22rem}
+.figure-controls input[type=range]{width:100%;accent-color:var(--mint)}
+.figure-controls output{font-weight:700;color:var(--ink)}
+.figure-buttons{display:flex;flex-wrap:wrap;gap:.6rem;margin:.2rem 0 .9rem}
+.figure-buttons button{padding:.45rem .9rem;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.figure-buttons button:hover,.figure-buttons button:focus-visible{border-color:var(--mint)}
+.figure-readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.6rem;margin:.9rem 0}
+.figure-readouts>div{border:1px solid var(--line);border-radius:8px;padding:.5rem .7rem;background:var(--bg)}
+.figure-readouts span{display:block;font-size:.82rem;color:var(--muted)}
+.figure-readouts output{font:600 1.05rem 'Space Grotesk',sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.3rem;list-style:none;padding:0;margin:.4rem 0 .6rem;font-size:.9rem;color:var(--muted)}
+.legend li::before{content:"";display:inline-block;width:1.5em;height:0;border-top:3px var(--style,solid) var(--swatch);vertical-align:middle;margin-right:.45em}
+.lesson-sources li{margin-block:.5rem}
+.lesson .worked ol>li{margin-block:.45rem}
+.lesson table.numbers{border-collapse:collapse;margin:.8rem 0;font-variant-numeric:tabular-nums}
+.lesson table.numbers th,.lesson table.numbers td{border:1px solid var(--line);padding:.3rem .6rem;text-align:right}
+.lesson table.numbers th{color:var(--muted);font-weight:600}

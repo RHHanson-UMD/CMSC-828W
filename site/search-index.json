@@ -4,51 +4,51 @@
   "entries": [
     {
       "title": "Risk minimization and basic architectures",
-      "url": "topics/erm-architectures.html",
+      "url": "lessons/erm-architectures.html",
       "area": "Foundations",
-      "text": "Risk minimization and basic architectures · Summary · Sources · Learning as empirical risk minimization, and the standard network families it is applied to: multilayer perceptrons, convolutional networks and residual networks."
+      "text": "Risk minimization and basic architectures · Overview · Key ideas · Risk and empirical risk · Dense layers · Convolutional layers · Residual connections · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Optimization for deep networks",
-      "url": "topics/dl-optimization.html",
+      "url": "lessons/dl-optimization.html",
       "area": "Foundations",
-      "text": "Optimization for deep networks · Summary · Sources · Stochastic gradient descent and its momentum and adaptive variants (Adam), what each changes in the update, and why they behave differently on deep networks."
+      "text": "Optimization for deep networks · Overview · Key ideas · Stochastic gradient descent · Ill-conditioning · Momentum · Adam · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Training recipes and efficiency",
-      "url": "topics/efficient-training.html",
+      "url": "lessons/efficient-training.html",
       "area": "Foundations",
-      "text": "Training recipes and efficiency · Summary · Sources · How training choices (schedules, augmentation, regularization) change accuracy and cost, and how to compare recipes fairly."
+      "text": "Training recipes and efficiency · Overview · Key ideas · Warmup and cosine decay · Augmentation and label smoothing · Comparing recipes fairly · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Generalization and interpolation",
-      "url": "topics/generalization-interpolation.html",
+      "url": "lessons/generalization-interpolation.html",
       "area": "Foundations",
-      "text": "Generalization and interpolation · Summary · Sources · Why heavily over-parameterized networks that fit the training data exactly can still generalize: interpolation, benign overfitting and double descent."
+      "text": "Generalization and interpolation · Overview · Key ideas · The classical U-curve · Interpolation and minimum-norm least squares · The peak at p = n · Benign overfitting · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Neural tangent kernels and lazy training",
-      "url": "topics/neural-tangent-kernel.html",
+      "url": "lessons/neural-tangent-kernel.html",
       "area": "Foundations",
-      "text": "Neural tangent kernels and lazy training · Summary · Sources · In the infinite-width limit, gradient descent on a network acts like kernel regression with a fixed kernel; when that \"lazy\" picture holds and what it explains."
+      "text": "Neural tangent kernels and lazy training · Overview · Key ideas · The neural tangent kernel · A fixed kernel in the wide limit · Lazy training · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Networks at infinite depth and width",
-      "url": "topics/infinite-depth-width.html",
+      "url": "lessons/infinite-depth-width.html",
       "area": "Foundations",
-      "text": "Networks at infinite depth and width · Summary · Sources · What happens at initialization when depth and width grow together, and how a stochastic-differential-equation limit describes the covariance of the network's outputs."
+      "text": "Networks at infinite depth and width · Overview · Key ideas · The output norm is a product of random factors · Depth over width sets the randomness · Shaped activations and the SDE limit · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Feature learning beyond the lazy regime",
-      "url": "topics/feature-learning.html",
+      "url": "lessons/feature-learning.html",
       "area": "Foundations",
-      "text": "Feature learning beyond the lazy regime · Summary · Sources · Where the kernel picture breaks down: small initialization and gradient descent that learns features, with an application to inverse problems such as accelerated MRI."
+      "text": "Feature learning beyond the lazy regime · Overview · Key ideas · Where the kernel picture breaks down · Small initialization learns one component at a time · Features move · An application: unrolled networks for accelerated MRI · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Lottery tickets and sparse subnetworks",
-      "url": "topics/lottery-tickets.html",
+      "url": "lessons/lottery-tickets.html",
       "area": "Foundations",
-      "text": "Lottery tickets and sparse subnetworks · Summary · Sources · Dense networks contain sparse subnetworks that train to the same accuracy from their original initialization; how they are found by iterative pruning."
+      "text": "Lottery tickets and sparse subnetworks · Overview · Key ideas · Winning tickets · Iterative magnitude pruning · Rewinding · Interactive figure · Worked example · Sources · Foundations"
     },
     {
       "title": "Adversarial attacks and defenses",
@@ -210,7 +210,7 @@
       "title": "Mixed review",
       "url": "review.html",
       "area": "Study tools",
-      "text": "Mixed review · Practice by topic · Reference sheet · Mastery checks · Each lesson adds short original questions here, each with a hint and an independent check. Outline topics have none."
+      "text": "Mixed review · Practice by topic · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Reference sheet · Mastery checks · Each "
     },
     {
       "title": "Reference sheet",
@@ -222,13 +222,13 @@
       "title": "Mastery checks",
       "url": "mastery.html",
       "area": "Study tools",
-      "text": "Mastery checks · Explain · Check · Progress · Track the ideas you can explain and check independently. Progress stays on this device."
+      "text": "Mastery checks · Explain · Check · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Progress · Track the ideas you can expla"
     },
     {
       "title": "Resources",
       "url": "resources.html",
       "area": "Study tools",
-      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Reference sheet · Adversarial attacks and defenses · Bayesian deep learning · Provable defenses · Density ratios and controllable generation · Deep reinforcement learning · Diffusion models · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · I"
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Optimization for deep networks · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sparse subnetworks · Neural tangent kernels and lazy training · Reference she"
     }
   ]
 }

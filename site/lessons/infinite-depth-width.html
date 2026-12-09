@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Networks at infinite depth and width | Learning Lab</title><meta name="description" content="Random ReLU networks at initialization when depth and width grow together: why the depth-to-width ratio controls how random the output is, shaped activations and the stochastic-differential-equation limit, with interactive histograms."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./infinite-depth-width.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#norm-product">The output norm is a product of random factors</a><a href="#ratio">Depth over width sets the randomness</a><a href="#sde-limit">Shaped activations and the SDE limit</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Networks at infinite depth and width</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">The infinite-width limit fixes the depth and lets the width grow; the network at initialization then becomes deterministic in the sense that matters, its kernel. Real networks are deep as well as wide. When depth <i>d</i> and width <i>n</i> grow together, the randomness does not average away: it accumulates over layers, and its size is set by the ratio <i>d</i>/<i>n</i>. This page shows why for the norm of a ReLU network's output, then describes the limit in which the whole output covariance follows a stochastic differential equation.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="norm-product"><h3>The output norm is a product of random factors</h3>
+<p>Take a ReLU network with every layer of width <i>n</i>, <b>h</b><sub><i>ℓ</i></sub> = relu(<b>W</b><sub><i>ℓ</i></sub><b>h</b><sub><i>ℓ</i>−1</sub>) for <i>ℓ</i> = 1, …, <i>d</i>, with independent weights <i>W</i><sub><i>ij</i></sub> ∼ N(0, 2/<i>n</i>). Given <b>h</b><sub><i>ℓ</i>−1</sub>, the entries of <b>W</b><sub><i>ℓ</i></sub><b>h</b><sub><i>ℓ</i>−1</sub> are independent N(0, 2‖<b>h</b><sub><i>ℓ</i>−1</sub>‖²/<i>n</i>), so</p>
+<p class="eq">‖<b>h</b><sub><i>ℓ</i></sub>‖² / ‖<b>h</b><sub><i>ℓ</i>−1</sub>‖² = <i>Y</i><sub><i>ℓ</i></sub> = (2/<i>n</i>) Σ<sub><i>i</i>=1</sub><sup><i>n</i></sup> relu(<i>ξ</i><sub><i>i</i></sub>)², &nbsp;&nbsp; <i>ξ</i><sub><i>i</i></sub> ∼ N(0, 1) independent,</p>
+<p>and the factors <i>Y</i><sub>1</sub>, …, <i>Y</i><sub><i>d</i></sub> are independent of each other. Since 𝔼 relu(<i>ξ</i>)² = ½ and 𝔼 relu(<i>ξ</i>)⁴ = 3/2, each factor has mean 1, which is why the variance 2/<i>n</i> is the right scale, and variance (4/<i>n</i>)(3/2 − 1/4) = 5/<i>n</i>.</p>
+</section>
+<section id="ratio"><h3>Depth over width sets the randomness</h3>
+<p>Take logarithms: log(‖<b>h</b><sub><i>d</i></sub>‖/‖<b>h</b><sub>0</sub>‖) = ½ Σ<sub><i>ℓ</i></sub> log <i>Y</i><sub><i>ℓ</i></sub> is a sum of <i>d</i> independent terms. For large <i>n</i>, log <i>Y</i> has variance close to 5/<i>n</i> and mean close to −5/(2<i>n</i>), so</p>
+<p class="eq">log(‖<b>h</b><sub><i>d</i></sub>‖/‖<b>h</b><sub>0</sub>‖) is approximately normal with mean −5<i>d</i>/(4<i>n</i>) and variance 5<i>d</i>/(4<i>n</i>).</p>
+<p>Depth and width enter only through <i>d</i>/<i>n</i>. With the depth fixed and <i>n</i> → ∞ the variance goes to zero, the infinite-width picture. With <i>d</i>/<i>n</i> held fixed the spread stays the same however large the network: a deep, wide network's output size at initialization is genuinely random, and doubling the depth alone doubles the variance of the log norm. The same ratio governs the inner products between the outputs for different inputs, the output covariance.</p>
+</section>
+<section id="sde-limit"><h3>Shaped activations and the SDE limit</h3>
+<p>For two inputs, track the 2 × 2 matrix of inner products of their hidden representations, divided by <i>n</i>, layer by layer, and place layer <i>ℓ</i> at time <i>t</i> = <i>ℓ</i>/<i>n</i>. The random part of each layer's change has size about 1/√<i>n</i>, so over <i>Tn</i> layers it adds up to fluctuations of order one, as in the norm computation above. If the deterministic part of each layer's change is of order 1/<i>n</i>, it adds up to a drift of order one, and in the limit <i>d</i>, <i>n</i> → ∞ with <i>d</i>/<i>n</i> → <i>T</i> the matrix follows a stochastic differential equation in <i>t</i> ∈ [0, <i>T</i>]: the neural covariance SDE.</p>
+<p>With an ordinary ReLU the deterministic part is not small: every layer pushes the correlation between the two representations towards 1 by an amount that does not shrink with <i>n</i>, so in this limit different inputs end up with parallel representations. <strong>Shaped</strong> activations approach the identity as the width grows; for example a ReLU-like function with slope 1 + <i>c</i><sub>+</sub>/√<i>n</i> for positive inputs and 1 + <i>c</i><sub>−</sub>/√<i>n</i> for negative ones. Its nonlinear part is of order 1/√<i>n</i>, its effect on the correlation per layer is of order 1/<i>n</i>, and the limit is a nondegenerate SDE whose drift depends on <i>c</i><sub>+</sub> and <i>c</i><sub>−</sub>.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Histograms of log(‖<b>h</b><sub><i>d</i></sub>‖/‖<b>h</b><sub>0</sub>‖) over 200 seeded random networks of depth <i>d</i> and width <i>n</i>, and over 200 networks with depth and width both doubled. Using the independence above, each network's layer factors <i>Y</i><sub><i>ℓ</i></sub> are drawn directly instead of multiplying weight matrices; the two give the same distribution.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="dw-depth">Depth <i>d</i>: <output for="dw-depth" id="dw-depth-out">30</output><input id="dw-depth" type="range" min="1" max="60" step="1" value="30"></label>
+<label for="dw-width">Width <i>n</i>: <output for="dw-width" id="dw-width-out">60</output><input id="dw-width" type="range" min="20" max="150" step="10" value="60"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="dw-new">New networks</button><button type="button" id="dw-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">depth <i>d</i>, width <i>n</i></li><li style="--swatch:var(--warm)">depth 2<i>d</i>, width 2<i>n</i></li><li style="--swatch:var(--violet);--style:dashed">normal approximation</li></ul>
+<figure><svg id="dw-plot" role="img" aria-labelledby="dw-plot-title"><title id="dw-plot-title">Histograms of the log output-to-input norm ratio for two network sizes with the same depth-to-width ratio</title></svg>
+<figcaption>Filled bars: depth <i>d</i>, width <i>n</i>. Outline: depth 2<i>d</i>, width 2<i>n</i>. Dashed curve: normal density with mean −5<i>d</i>/(4<i>n</i>) and variance 5<i>d</i>/(4<i>n</i>).</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span><i>d</i>/<i>n</i></span><output id="dw-ratio">—</output></div>
+<div><span>Variance, depth <i>d</i>, width <i>n</i></span><output id="dw-var-a">—</output></div>
+<div><span>Variance, depth 2<i>d</i>, width 2<i>n</i></span><output id="dw-var-b">—</output></div>
+<div><span>Predicted variance 5<i>d</i>/(4<i>n</i>)</span><output id="dw-var-p">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>A ReLU network of depth 20 and width 80, so <i>d</i>/<i>n</i> = 0.25.</p>
+<ol>
+<li>Per layer, <i>Y</i> has variance 5/80 = 0.0625, so log <i>Y</i> has variance about 0.0625 and mean about −0.03125.</li>
+<li>Over 20 layers, log(‖<b>h</b><sub>20</sub>‖/‖<b>h</b><sub>0</sub>‖) has variance about ¼ · 20 · 0.0625 = 0.3125 (standard deviation 0.559) and mean about ½ · 20 · (−0.03125) = −0.3125.</li>
+<li>About two-thirds of such networks have ‖<b>h</b><sub>20</sub>‖/‖<b>h</b><sub>0</sub>‖ between e<sup>−0.3125 − 0.559</sup> ≈ 0.42 and e<sup>−0.3125 + 0.559</sup> ≈ 1.28, even though the expected squared ratio is exactly 1.</li>
+<li>A network of depth 40 and width 160 has the same ratio and the same prediction. A network of depth 40 and width 80 has <i>d</i>/<i>n</i> = 0.5, twice the variance.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2206.02768">The Neural Covariance SDE: Shaped Infinite Depth-and-Width Networks at Initialization (arXiv)</a></li>
+<li><a href="https://youtu.be/LQw6XAJLL5s">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="neural-tangent-kernel.html">Builds on: Neural tangent kernels and lazy training</a><a rel="next" href="feature-learning.html">Next: Feature learning beyond the lazy regime</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

@@ -1,33 +1,40 @@
+// DOM controller for the practice items on review.html. Each item is a form[data-practice] with its expected answer
+// and tolerance in data attributes; the checking itself is the pure checkNumericAnswer in practice-logic.mjs.
 import { checkNumericAnswer } from './practice-logic.mjs';
 
-const form = document.getElementById('practice-form');
-const answer = document.getElementById('practice-answer');
-const feedback = document.getElementById('practice-feedback');
-const hintButton = document.getElementById('practice-hint-button');
-const hint = document.getElementById('practice-hint');
+for (const form of document.querySelectorAll('form[data-practice]')) {
+  const answer = form.querySelector('input');
+  const feedback = form.querySelector('[data-feedback]');
+  const hint = form.querySelector('[data-hint]');
+  const hintButton = form.querySelector('[data-hint-button]');
+  const expected = Number(form.dataset.answer);
+  const tolerance = Number(form.dataset.tolerance ?? 0);
 
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const result = checkNumericAnswer(answer.value, 0.375);
-  feedback.dataset.status = result.status;
-  if (result.status === 'invalid') {
-    feedback.textContent = 'Enter a finite number, such as 0.375, rather than a fraction or text.';
-  } else if (result.status === 'correct') {
-    feedback.textContent = 'Correct: 3 of 8 equally likely outcomes are favorable, so P(A) = 3 / 8 = 0.375. Equal likelihood is the key assumption.';
-  } else {
-    feedback.textContent = 'Not yet. Count the favorable outcomes (3), divide by the total equally likely outcomes (8), and enter the decimal probability. The answer must be between 0 and 1.';
-  }
-});
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const result = checkNumericAnswer(answer.value, expected, tolerance);
+    feedback.dataset.status = result.status;
+    if (result.status === 'invalid') {
+      feedback.textContent = 'Enter a single decimal number, such as 0.25 or 12, rather than a fraction or text.';
+    } else if (result.status === 'correct') {
+      feedback.textContent = 'Correct. The independent check below shows a second way to confirm it.';
+    } else {
+      feedback.textContent = 'Not yet. Try the hint, then work it through again.';
+    }
+  });
 
-hintButton.addEventListener('click', () => {
-  hint.hidden = !hint.hidden;
-  hintButton.setAttribute('aria-expanded', String(!hint.hidden));
-});
+  hintButton.addEventListener('click', () => {
+    hint.hidden = !hint.hidden;
+    hintButton.setAttribute('aria-expanded', String(!hint.hidden));
+    hintButton.textContent = hint.hidden ? 'Show hint' : 'Hide hint';
+  });
 
-form.addEventListener('reset', () => {
-  // Reset event fires before the browser clears the input; no value read here.
-  feedback.textContent = '';
-  delete feedback.dataset.status;
-  hint.hidden = true;
-  hintButton.setAttribute('aria-expanded', 'false');
-});
+  form.addEventListener('reset', () => {
+    // The reset event fires before the browser clears the input; no value is read here.
+    feedback.textContent = '';
+    delete feedback.dataset.status;
+    hint.hidden = true;
+    hintButton.setAttribute('aria-expanded', 'false');
+    hintButton.textContent = 'Show hint';
+  });
+}

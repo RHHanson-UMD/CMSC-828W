@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Generalization and interpolation | Learning Lab</title><meta name="description" content="Why over-parameterized models that fit their training data exactly can still generalize: interpolation, minimum-norm least squares, the double-descent peak and benign overfitting, with an interactive random-features experiment."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./generalization-interpolation.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#u-curve">The classical U-curve</a><a href="#min-norm">Interpolation and minimum-norm least squares</a><a href="#double-descent">The peak at p = n</a><a href="#benign">Benign overfitting</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Generalization and interpolation</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Classical advice says a model with enough parameters to fit every training label, noise included, will generalize badly. Modern networks routinely reach zero training error and still predict well. Linear models on random features already show the whole story: test error that first falls, then peaks where the model can just barely fit the data, then falls again as the model grows.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="u-curve"><h3>The classical U-curve</h3>
+<p>As a model family grows, the training error can only go down. The test error splits into a part from the model being too simple (bias) and a part from the fitted model depending on the particular training sample (variance). The first shrinks with capacity and the second grows, so with the capacity on the horizontal axis the test error traces a U, and the classical prescription is to stop at its bottom. The picture is drawn for models that cannot fit the training data exactly; it says little about what happens past that point.</p>
+</section>
+<section id="min-norm"><h3>Interpolation and minimum-norm least squares</h3>
+<p>Fit a linear model with <i>p</i> features to <i>n</i> examples. Stack the features in a matrix <b>Φ</b> ∈ ℝ<sup><i>n</i>×<i>p</i></sup> and seek coefficients <b>a</b> with small squared error ‖<b>Φ</b><b>a</b> − <b>y</b>‖². When <i>p</i> &lt; <i>n</i> (and <b>Φ</b> has full column rank) the least-squares solution is unique: <b>Φ</b><sup>⊤</sup><b>Φ</b><b>a</b> = <b>Φ</b><sup>⊤</sup><b>y</b>. When <i>p</i> ≥ <i>n</i> (and <b>Φ</b> has full row rank) infinitely many <b>a</b> <strong>interpolate</strong>, <b>Φ</b><b>a</b> = <b>y</b>, and the natural choice is the one of smallest norm:</p>
+<p class="eq"><b>a</b> = <b>Φ</b><sup>+</sup><b>y</b> = <b>Φ</b><sup>⊤</sup>(<b>Φ</b><b>Φ</b><sup>⊤</sup>)<sup>−1</sup><b>y</b> &nbsp;&nbsp; (<i>p</i> ≥ <i>n</i>),</p>
+<p>where <b>Φ</b><sup>+</sup> is the pseudoinverse. Gradient descent on the squared error started from <b>a</b> = <b>0</b> converges to exactly this solution, because every gradient <b>Φ</b><sup>⊤</sup>(<b>Φ</b><b>a</b> − <b>y</b>) lies in the row space of <b>Φ</b>, and the only interpolating vector in that space is the minimum-norm one.</p>
+<div class="pseudocode"><p>Minimum-norm least squares</p><ol>
+<li>Input: feature matrix <b>Φ</b> (<i>n</i> × <i>p</i>) and targets <b>y</b>.</li>
+<li>If <i>p</i> ≤ <i>n</i>: solve the <i>p</i> × <i>p</i> system <b>Φ</b><sup>⊤</sup><b>Φ</b><b>a</b> = <b>Φ</b><sup>⊤</sup><b>y</b>.</li>
+<li>Otherwise: solve the <i>n</i> × <i>n</i> system <b>Φ</b><b>Φ</b><sup>⊤</sup><b>c</b> = <b>y</b> and set <b>a</b> ← <b>Φ</b><sup>⊤</sup><b>c</b>.</li>
+<li>Return <b>a</b>.</li></ol></div>
+</section>
+<section id="double-descent"><h3>The peak at <i>p</i> = <i>n</i></h3>
+<p>Write <b>Φ</b> through its singular values <i>s</i><sub>1</sub> ≥ … ≥ <i>s</i><sub><i>r</i></sub> &gt; 0. The fitted coefficients respond to label noise through factors 1/<i>s</i><sub><i>k</i></sub>, so the variance of the fit grows like Σ<sub><i>k</i></sub> 1/<i>s</i><sub><i>k</i></sub><sup>2</sup>. For a random <b>Φ</b> the smallest singular value is typically closest to zero when the matrix is square, <i>p</i> = <i>n</i>: the model has just enough freedom to interpolate, it is forced to use near-degenerate directions to do so, and ‖<b>a</b>‖ and the test error blow up. Adding features beyond <i>n</i> moves the smallest singular value away from zero again, the interpolating solution with smallest norm gets smaller, and the test error comes down. The resulting curve, a U followed by a second descent, is called <strong>double descent</strong>.</p>
+</section>
+<section id="benign"><h3>Benign overfitting</h3>
+<p>Past the peak the model fits every noisy training label exactly, yet its test error can be close to the best achievable. This is called benign overfitting. It needs the fitted noise to be spread across many directions that each matter little for prediction, so the noise barely changes predictions on new inputs; whether that happens depends on the spectrum of the feature covariance, not on interpolation alone. When it fails, interpolation is harmful, as near the peak.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Synthetic seeded data: <i>n</i> = 50 training inputs in ten dimensions, targets from a fixed linear function plus Gaussian noise, and 400 noise-free test points. The model uses <i>p</i> random ReLU features max(0, <b>v</b><sub><i>j</i></sub> · <b>x</b>/√10) and the minimum-norm fit, for <i>p</i> = 5, 10, …, 150.</p>
+<div class="lesson-figure">
+<div class="figure-controls"><label for="dd-noise">Label noise <i>σ</i>: <output for="dd-noise" id="dd-noise-out">0.5</output><input id="dd-noise" type="range" min="0.1" max="1" step="0.1" value="0.5"></label></div>
+<div class="figure-buttons"><button type="button" id="dd-new">New data</button><button type="button" id="dd-reset" data-reset>Reset</button></div>
+<figure><svg id="dd-plot" role="img" aria-labelledby="dd-plot-title"><title id="dd-plot-title">Test error against number of features over number of examples, logarithmic scale</title></svg>
+<figcaption>Dots: test mean squared error of the minimum-norm fit, on a logarithmic scale, against <i>p</i>/<i>n</i>. Dashed vertical line: <i>p</i> = <i>n</i>. Training error is zero for every <i>p</i> ≥ <i>n</i>.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Largest test error at</span><output id="dd-peak">—</output></div>
+<div><span>Test error there</span><output id="dd-peak-error">—</output></div>
+<div><span>Smallest test error</span><output id="dd-best">—</output></div>
+<div><span>Training error at <i>p</i> = 100</span><output id="dd-train">—</output></div>
+<div><span>Data seed</span><output id="dd-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p><strong>The smallest interpolant.</strong> One example with features <b>φ</b> = (1, 2) and label <i>y</i> = 5, so <i>n</i> = 1 and <i>p</i> = 2.</p>
+<ol>
+<li>Every <b>a</b> with <i>a</i><sub>1</sub> + 2<i>a</i><sub>2</sub> = 5 interpolates, for example (5, 0) with norm 5.</li>
+<li>The minimum-norm solution is <b>a</b> = <b>φ</b>(<b>φ</b> · <b>φ</b>)<sup>−1</sup><i>y</i> = (1, 2) · 5/5 = (1, 2), with norm √5 ≈ 2.236. It is parallel to <b>φ</b>, the row space of this one-row matrix.</li>
+</ol>
+<p><strong>Noise amplification near <i>p</i> = <i>n</i>.</strong> Two examples and two features with <b>Φ</b> = [[1, 1], [1, 1.01]], a nearly singular square matrix.</p>
+<ol>
+<li>With labels <b>y</b> = (2, 2.01) the exact solution is <b>a</b> = (1, 1).</li>
+<li>Add noise 0.01 to the second label, <b>y</b> = (2, 2.02). Subtracting the equations gives 0.01<i>a</i><sub>2</sub> = 0.02, so <b>a</b> = (0, 2).</li>
+<li>A label change of 0.01 moved the coefficients by about 1.4 in norm. The determinant is 0.01, and the smaller singular value is about 0.005; its reciprocal sets the amplification.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, §5.2, Ch. 7.</li>
+<li><a href="https://arxiv.org/abs/2105.14368">Fit without fear: remarkable mathematical phenomena of deep learning through the prism of interpolation (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2010.01851">On the Universality of the Double Descent Peak in Ridgeless Regression (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2207.11621">A Universal Trade-off Between the Model Size, Test Loss, and Training Loss of Linear Predictors (arXiv)</a></li>
+<li><a href="https://youtu.be/VmkszXvwAaY">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="efficient-training.html">Builds on: Training recipes and efficiency</a><a rel="next" href="neural-tangent-kernel.html">Next: Neural tangent kernels and lazy training</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

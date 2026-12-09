@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neural tangent kernels and lazy training | Learning Lab</title><meta name="description" content="The neural tangent kernel, why it stays fixed for very wide networks so that training reduces to kernel regression, and what lazy training means, with an interactive width experiment."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./neural-tangent-kernel.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#ntk-definition">The neural tangent kernel</a><a href="#kernel-limit">A fixed kernel in the wide limit</a><a href="#lazy">Lazy training</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Neural tangent kernels and lazy training</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Gradient descent changes a network's parameters, but what matters is how it changes the function the network computes. For a very wide network in the right scaling, that change is governed by a fixed kernel, the neural tangent kernel, and training behaves like kernel regression. Each parameter then barely moves, a regime called lazy training. This page defines the kernel, derives the kernel-regression limit and measures how little the weights move as the width grows.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="ntk-definition"><h3>The neural tangent kernel</h3>
+<p>For a network with scalar output <i>f</i>(<b>x</b>; <i>θ</i>), the neural tangent kernel at parameters <i>θ</i> is the inner product of parameter gradients at two inputs:</p>
+<p class="eq"><i>Θ</i>(<b>x</b>, <b>x′</b>) = ∇<sub><i>θ</i></sub><i>f</i>(<b>x</b>; <i>θ</i>) · ∇<sub><i>θ</i></sub><i>f</i>(<b>x′</b>; <i>θ</i>).</p>
+<p>It describes how a gradient step taken because of one input changes the output at another. Under gradient flow d<i>θ</i>/d<i>t</i> = −∇<sub><i>θ</i></sub><i>L</i> on the training loss <i>L</i>(<i>θ</i>) = (1/2<i>n</i>) Σ<sub><i>i</i></sub> (<i>f</i>(<b>x</b><sup>(<i>i</i>)</sup>; <i>θ</i>) − <i>y</i><sup>(<i>i</i>)</sup>)², the chain rule gives, at every input <b>x</b>,</p>
+<p class="eq">d<i>f</i>(<b>x</b>; <i>θ</i><sub><i>t</i></sub>)/d<i>t</i> = −(1/<i>n</i>) Σ<sub><i>i</i></sub> <i>Θ</i>(<b>x</b>, <b>x</b><sup>(<i>i</i>)</sup>) (<i>f</i>(<b>x</b><sup>(<i>i</i>)</sup>; <i>θ</i><sub><i>t</i></sub>) − <i>y</i><sup>(<i>i</i>)</sup>).</p>
+<p>For a linear model <i>f</i>(<b>x</b>; <b>w</b>) = <b>w</b> · <b>x</b> the gradient is <b>x</b>, so <i>Θ</i>(<b>x</b>, <b>x′</b>) = <b>x</b> · <b>x′</b> for every <b>w</b>: the kernel never changes. For a network it depends on <i>θ</i> and in general changes during training.</p>
+</section>
+<section id="kernel-limit"><h3>A fixed kernel in the wide limit</h3>
+<p>Take a two-layer network of width <i>m</i> in the neural-tangent scaling, <i>f</i>(<i>x</i>; <i>θ</i>) = (1/√<i>m</i>) Σ<sub><i>j</i></sub> <i>a</i><sub><i>j</i></sub> relu(<i>w</i><sub><i>j</i></sub><i>x</i> + <i>b</i><sub><i>j</i></sub>), with all parameters drawn from N(0, 1). The kernel is an average of <i>m</i> independent terms, so at initialization it converges to a deterministic kernel <i>Θ</i><sub>∞</sub> as <i>m</i> → ∞. Training also leaves it unchanged in that limit. With a fixed kernel the dynamics above are linear in the outputs: on the training inputs <b>X</b>,</p>
+<p class="eq"><i>f</i><sub><i>t</i></sub>(<b>X</b>) − <b>y</b> = exp(−<i>t</i><i>Θ</i><sub>∞</sub>(<b>X</b>, <b>X</b>)/<i>n</i>) (<i>f</i><sub>0</sub>(<b>X</b>) − <b>y</b>),</p>
+<p>and when <i>Θ</i><sub>∞</sub>(<b>X</b>, <b>X</b>) is invertible the trained network is, at every input,</p>
+<p class="eq"><i>f</i><sub>∞</sub>(<b>x</b>) = <i>f</i><sub>0</sub>(<b>x</b>) + <i>Θ</i><sub>∞</sub>(<b>x</b>, <b>X</b>) <i>Θ</i><sub>∞</sub>(<b>X</b>, <b>X</b>)<sup>−1</sup> (<b>y</b> − <i>f</i><sub>0</sub>(<b>X</b>)).</p>
+<p>That is kernel regression with the neural tangent kernel, plus the network's output at initialization. Equivalently, the network behaves like its linearization <i>f</i>(<b>x</b>; <i>θ</i>) ≈ <i>f</i>(<b>x</b>; <i>θ</i><sub>0</sub>) + ∇<sub><i>θ</i></sub><i>f</i>(<b>x</b>; <i>θ</i><sub>0</sub>) · (<i>θ</i> − <i>θ</i><sub>0</sub>).</p>
+</section>
+<section id="lazy"><h3>Lazy training</h3>
+<p>Why the kernel stays fixed: each partial derivative of <i>f</i> carries the factor 1/√<i>m</i>, so changing the output by an amount of order one needs a parameter displacement ‖<i>θ</i> − <i>θ</i><sub>0</sub>‖ of order one, spread over 3<i>m</i> parameters. Each parameter moves by about 1/√<i>m</i>, while ‖<i>θ</i><sub>0</sub>‖ is about √(3<i>m</i>), so the relative change ‖<i>θ</i> − <i>θ</i><sub>0</sub>‖/‖<i>θ</i><sub>0</sub>‖ is of order 1/√<i>m</i>. The hidden units' activations barely change either: the network fits the data with the features it started with. Training is called <strong>lazy</strong> when this happens: the parameters stay so close to initialization that the linearization is accurate throughout. Width is one route; another, at any width, is to multiply the output by a large factor <i>α</i> (and the loss by 1/<i>α</i>²), after which an <i>O</i>(1/<i>α</i>) parameter change suffices. Lazy training explains how very wide networks can be trained to zero loss, but it describes networks that do not learn features.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>The two-layer network above, at widths <i>m</i> = 16, 32, …, 4096, trained by full-batch gradient descent (step 0.5) on six seeded points, the same data at every width. For each width the figure shows the relative parameter change ‖<i>θ</i><sub><i>T</i></sub> − <i>θ</i><sub>0</sub>‖/‖<i>θ</i><sub>0</sub>‖ after <i>T</i> steps on log–log axes, with a reference line of slope −½.</p>
+<div class="lesson-figure">
+<div class="figure-controls"><label for="ntk-steps">Training steps <i>T</i>: <output for="ntk-steps" id="ntk-steps-out">150</output><input id="ntk-steps" type="range" min="50" max="400" step="50" value="150"></label></div>
+<div class="figure-buttons"><button type="button" id="ntk-new">New initialization</button><button type="button" id="ntk-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">trained networks</li><li style="--swatch:var(--warm);--style:dashed">slope −½ reference</li></ul>
+<figure><svg id="ntk-plot" role="img" aria-labelledby="ntk-plot-title"><title id="ntk-plot-title">Relative parameter change against width, log–log axes</title></svg>
+<figcaption>Dots: one trained network per width. The reference line passes through the dots' centre of mass with slope −½, the 1/√<i>m</i> rate.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Fitted log–log slope</span><output id="ntk-slope">—</output></div>
+<div><span>Relative change, <i>m</i> = 16</span><output id="ntk-small">—</output></div>
+<div><span>Relative change, <i>m</i> = 4096</span><output id="ntk-large">—</output></div>
+<div><span>Training loss, <i>m</i> = 4096</span><output id="ntk-loss">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take width <i>m</i> = 1, so <i>f</i>(<i>x</i>) = <i>a</i> relu(<i>wx</i> + <i>b</i>), at <i>a</i> = 1, <i>w</i> = 1, <i>b</i> = 0, and compute <i>Θ</i>(1, 2).</p>
+<ol>
+<li>Gradient with respect to (<i>a</i>, <i>w</i>, <i>b</i>): (relu(<i>wx</i> + <i>b</i>), <i>ax</i>·1[<i>wx</i> + <i>b</i> &gt; 0], <i>a</i>·1[<i>wx</i> + <i>b</i> &gt; 0]).</li>
+<li>At <i>x</i> = 1: (1, 1, 1). At <i>x</i> = 2: (2, 2, 1).</li>
+<li><i>Θ</i>(1, 2) = 1 · 2 + 1 · 2 + 1 · 1 = 5.</li>
+<li>Gradient flow on these two inputs alone moves the outputs as d<b>f</b>/d<i>t</i> = −½ <b>K</b>(<b>f</b> − <b>y</b>), with <b>K</b> = [[<i>Θ</i>(1, 1), <i>Θ</i>(1, 2)], [<i>Θ</i>(2, 1), <i>Θ</i>(2, 2)]] = [[3, 5], [5, 9]] (from (1, 1, 1) · (1, 1, 1) = 3 and (2, 2, 1) · (2, 2, 1) = 9). At width one this kernel moves as soon as <i>a</i> or <i>w</i> changes; at large width it would not.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1806.07572">Neural Tangent Kernel: Convergence and Generalization in Neural Networks (arXiv)</a></li>
+<li><a href="https://hal.science/hal-01945578">A Note on Lazy Training in Supervised Differentiable Programming</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="generalization-interpolation.html">Builds on: Generalization and interpolation</a><a rel="next" href="infinite-depth-width.html">Next: Networks at infinite depth and width</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

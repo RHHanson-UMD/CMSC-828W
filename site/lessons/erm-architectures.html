@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Risk minimization and basic architectures | Learning Lab</title><meta name="description" content="Empirical risk minimization, and what dense, convolutional and residual layers compute and cost in parameters, with an interactive parameter-count comparison."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./erm-architectures.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#risk">Risk and empirical risk</a><a href="#dense">Dense layers</a><a href="#convolution">Convolutional layers</a><a href="#residual">Residual connections</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Risk minimization and basic architectures</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Training a network means choosing parameters <i>θ</i> for a function <i>f</i>(<b>x</b>; <i>θ</i>) so that it predicts well on data it has not seen. That target cannot be measured, so training minimizes the average loss on the examples it has instead. This page states that principle precisely, then looks at the three layer types most networks are built from: dense layers, convolutions and residual blocks, and at how many parameters each one needs.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="risk"><h3>Risk and empirical risk</h3>
+<p>Examples are pairs (<b>x</b>, <i>y</i>) drawn from a data distribution <i>p</i><sub>data</sub>. A per-example loss <i>L</i>(<i>f</i>(<b>x</b>; <i>θ</i>), <i>y</i>) scores one prediction. The <strong>risk</strong> is the expected loss on a fresh example, and the <strong>empirical risk</strong> is the average over the <i>m</i> training examples:</p>
+<p class="eq"><i>R</i>(<i>θ</i>) = 𝔼<sub>(<b>x</b>, <i>y</i>) ∼ <i>p</i><sub>data</sub></sub> <i>L</i>(<i>f</i>(<b>x</b>; <i>θ</i>), <i>y</i>), &nbsp;&nbsp; <i>R̂</i>(<i>θ</i>) = (1/<i>m</i>) Σ<sub><i>i</i>=1</sub><sup><i>m</i></sup> <i>L</i>(<i>f</i>(<b>x</b><sup>(<i>i</i>)</sup>; <i>θ</i>), <i>y</i><sup>(<i>i</i>)</sup>).</p>
+<p><strong>Empirical risk minimization</strong> (ERM) picks <i>θ̂</i> to make <i>R̂</i> small. For any fixed <i>θ</i> chosen before seeing the training set, <i>R̂</i>(<i>θ</i>) is an unbiased estimate of <i>R</i>(<i>θ</i>), and it converges to <i>R</i>(<i>θ</i>) as <i>m</i> grows. The parameters <i>θ̂</i> are chosen using the training set, so <i>R̂</i>(<i>θ̂</i>) usually underestimates <i>R</i>(<i>θ̂</i>); the difference is the generalization gap, and it is why performance is reported on held-out data.</p>
+<p>The loss that is actually minimized is often a surrogate. Classification error (the 0–1 loss) has zero gradient almost everywhere, so classifiers are trained on the cross-entropy −log <i>p</i><sub>model</sub>(<i>y</i> | <b>x</b>; <i>θ</i>), which is differentiable and bounds the error from above up to a constant factor.</p>
+</section>
+<section id="dense"><h3>Dense layers</h3>
+<p>A dense (fully connected) layer maps <b>x</b> ∈ ℝ<sup><i>n</i><sub>in</sub></sup> to</p>
+<p class="eq"><b>h</b> = <i>σ</i>(<b>W</b><b>x</b> + <b>b</b>), &nbsp;&nbsp; <b>W</b> ∈ ℝ<sup><i>n</i><sub>out</sub> × <i>n</i><sub>in</sub></sup>, &nbsp; <b>b</b> ∈ ℝ<sup><i>n</i><sub>out</sub></sup>,</p>
+<p>with an elementwise nonlinearity <i>σ</i> such as the rectified linear unit max(0, <i>z</i>). It has <i>n</i><sub>out</sub><i>n</i><sub>in</sub> + <i>n</i><sub>out</sub> parameters, and every output depends on every input. A multilayer perceptron composes such layers, <i>f</i>(<b>x</b>; <i>θ</i>) = <i>f</i><sup>(<i>D</i>)</sup>(⋯ <i>f</i><sup>(1)</sup>(<b>x</b>)), where <i>θ</i> collects every weight matrix and bias vector.</p>
+</section>
+<section id="convolution"><h3>Convolutional layers</h3>
+<p>For an image with <i>C</i><sub>in</sub> channels, a convolutional layer with <i>C</i><sub>out</sub> filters of size <i>k</i><sub>h</sub> × <i>k</i><sub>w</sub> computes, for output channel <i>c</i> at position (<i>i</i>, <i>j</i>),</p>
+<p class="eq"><i>z</i><sub><i>c</i>, <i>i</i>, <i>j</i></sub> = <i>b</i><sub><i>c</i></sub> + Σ<sub><i>c′</i></sub> Σ<sub><i>u</i>, <i>v</i></sub> <i>K</i><sub><i>c</i>, <i>c′</i>, <i>u</i>, <i>v</i></sub> <i>x</i><sub><i>c′</i>, <i>i</i>+<i>u</i>, <i>j</i>+<i>v</i></sub>.</p>
+<p>Two choices separate this from a dense layer. Connections are <strong>local</strong>: each output looks only at a <i>k</i><sub>h</sub> × <i>k</i><sub>w</sub> window. Weights are <strong>shared</strong>: the same kernel <i>K</i> is used at every position. The layer therefore has <i>k</i><sub>h</sub><i>k</i><sub>w</sub><i>C</i><sub>in</sub><i>C</i><sub>out</sub> + <i>C</i><sub>out</sub> parameters whatever the image size, and shifting the input shifts the output the same way (away from the borders).</p>
+<p class="note">The textbook defines convolution with a flipped kernel and notes that most libraries implement the unflipped form above (cross-correlation); this page uses the unflipped form. The parameter count is the same either way.</p>
+</section>
+<section id="residual"><h3>Residual connections</h3>
+<p>A residual block adds its input to the output of a small stack of layers <i>F</i>:</p>
+<p class="eq"><b>y</b> = <b>x</b> + <i>F</i>(<b>x</b>), &nbsp;&nbsp; ∂<b>y</b>/∂<b>x</b> = <b>I</b> + ∂<i>F</i>/∂<b>x</b>.</p>
+<p>Back-propagation through <i>D</i> blocks multiplies the gradient by the product of the Jacobians (<b>I</b> + <b>J</b><sub>1</sub>) ⋯ (<b>I</b> + <b>J</b><sub><i>D</i></sub>). Expanded, that product contains the identity, so the gradient reaches early layers even when every <b>J</b><sub><i>ℓ</i></sub> is small; in a plain stack the product <b>J</b><sub>1</sub> ⋯ <b>J</b><sub><i>D</i></sub> shrinks geometrically when each factor has norm below one. A block can also represent the identity by driving <i>F</i> to zero, so adding blocks never removes a function the shallower network could compute. When the block changes the number of channels, the identity path is replaced by a 1 × 1 convolution so the shapes match.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Parameter counts for one layer applied to a 32 × 32 × 3 input, on a logarithmic scale. The slider sets <i>k</i>: the number of filters of a 3 × 3 convolution (stride 1, padded so the output is 32 × 32 × <i>k</i>), and the number of units of a dense layer on the flattened input. The third bar is a dense layer with as many outputs as the convolution.</p>
+<div class="lesson-figure">
+<div class="figure-controls"><label for="erm-k">Filters or units <i>k</i>: <output for="erm-k" id="erm-k-out">16</output><input id="erm-k" type="range" min="1" max="64" step="1" value="16"></label></div>
+<div class="figure-buttons"><button type="button" id="erm-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">3 × 3 convolution, <i>k</i> filters</li><li style="--swatch:var(--violet)">dense, <i>k</i> units</li><li style="--swatch:var(--warm)">dense, 32 × 32 × <i>k</i> units</li></ul>
+<figure><svg id="erm-plot" role="img" aria-labelledby="erm-plot-title"><title id="erm-plot-title">Parameter counts of a convolution and two dense layers, logarithmic scale</title></svg>
+<figcaption>Bars: parameters (weights plus biases) of each layer. The convolution's count does not depend on the image size; the dense layers' counts grow with it.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>3 × 3 convolution</span><output id="erm-conv">448</output></div>
+<div><span>Dense, <i>k</i> units</span><output id="erm-dense">49,168</output></div>
+<div><span>Dense, 32 × 32 × <i>k</i> units</span><output id="erm-full">50,348,032</output></div>
+<div><span>Ratio, full dense to convolution</span><output id="erm-ratio">112,384</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p><strong>Empirical risk.</strong> A model predicts 0.8, 0.1, 0.6 and 0.3 for four examples with targets 1, 0, 1 and 0, and the loss is squared error.</p>
+<ol>
+<li>Per-example losses: (0.8 − 1)² = 0.04, (0.1 − 0)² = 0.01, (0.6 − 1)² = 0.16, (0.3 − 0)² = 0.09.</li>
+<li>Empirical risk: <i>R̂</i> = (0.04 + 0.01 + 0.16 + 0.09)/4 = 0.30/4 = 0.075.</li>
+<li>This is an estimate of the risk from only four examples; a second sample of four would give a different value.</li>
+</ol>
+<p><strong>Counting parameters.</strong> The input is now a 32 × 32 × 16 feature map.</p>
+<ol>
+<li>A 5 × 5 convolution with 32 filters: 5 · 5 · 16 · 32 = 12,800 weights and 32 biases, 12,832 parameters.</li>
+<li>A dense layer from the flattened map (32 · 32 · 16 = 16,384 inputs) to 32 units: 16,384 · 32 + 32 = 524,320 parameters.</li>
+<li>A dense layer with the convolution's output shape, 32 · 32 · 32 = 32,768 units: 16,384 · 32,768 + 32,768 = 536,870,912 + 32,768 = 536,903,680 parameters, about 42,000 times the convolution.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 6, 9; §8.1.</li>
+<li><a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><span>Builds on: Start here</span><a rel="next" href="dl-optimization.html">Next: Optimization for deep networks</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

@@ -11,11 +11,32 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  check-visibility:
+    # Runs on every trigger and never fails. It reports whether the repository is public; while it is private it says
+    # so in the log and as a notice on the run, and the deploy job below is skipped.
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      public: ${{ steps.visibility.outputs.public }}
+    steps:
+      - name: Report whether the repository is public
+        id: visibility
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [ "$PRIVATE" = "false" ]; then
+            echo "public=true" >> "$GITHUB_OUTPUT"
+            echo "Repository is public: the deploy job runs."
+          else
+            echo "public=false" >> "$GITHUB_OUTPUT"
+            echo "Deploy skipped: repository is private"
+            echo "::notice title=Deploy skipped::Deploy skipped: repository is private"
+          fi
   deploy:
     # Deploys only while the repository is public: GitHub Pages cannot serve a private repository on this plan.
-    # While private, this job shows as skipped and never fails. Once public, set Settings > Pages > Source to
-    # GitHub Actions and rerun this workflow.
-    if: github.repository != 'RHHanson-UMD/course-template' && github.event.repository.private == false
+    # Once public, set Settings > Pages > Source to GitHub Actions and rerun this workflow.
+    needs: check-visibility
+    if: github.repository != 'RHHanson-UMD/course-template' && needs.check-visibility.outputs.public == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

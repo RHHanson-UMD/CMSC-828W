@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lottery tickets and sparse subnetworks | Learning Lab</title><meta name="description" content="The lottery ticket hypothesis: sparse subnetworks that train as well as the dense network from the same initial values, found by iterative magnitude pruning with rewinding, with an interactive pruning schedule."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./lottery-tickets.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#hypothesis">Winning tickets</a><a href="#imp">Iterative magnitude pruning</a><a href="#rewinding">Rewinding</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Lottery tickets and sparse subnetworks</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Trained networks can usually be pruned to a small fraction of their weights with little loss of accuracy. The lottery ticket hypothesis asks a sharper question: could that small subnetwork have been trained on its own, from the start? It finds that such subnetworks exist and can be found by pruning, provided they keep the initial values the dense network started from.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="hypothesis"><h3>Winning tickets</h3>
+<p>Write a subnetwork as a mask <b>z</b> ∈ {0, 1}<sup>|<i>θ</i>|</sup> applied elementwise to the parameters, <b>z</b> ⊙ <i>θ</i>. The hypothesis states that a dense network <i>f</i>(<b>x</b>; <i>θ</i><sub>0</sub>) with random initial parameters <i>θ</i><sub>0</sub> contains a mask <b>z</b> with far fewer ones than parameters such that training <i>f</i>(<b>x</b>; <b>z</b> ⊙ <i>θ</i>) from <b>z</b> ⊙ <i>θ</i><sub>0</sub>, for at most as many iterations, reaches test accuracy at least comparable to the dense network's. Such a subnetwork is a <strong>winning ticket</strong>. The initial values matter: the same mask with freshly drawn random values typically trains to worse accuracy.</p>
+</section>
+<section id="imp"><h3>Iterative magnitude pruning</h3>
+<p>Tickets are found by training, removing the smallest-magnitude weights, resetting the survivors to their initial values and repeating. If each round removes a fraction <i>p</i> of the weights still present, the fraction left after <i>k</i> rounds is</p>
+<p class="eq">(1 − <i>p</i>)<sup><i>k</i></sup>.</p>
+<p>Pruning a little at a time, with training in between, finds better tickets at high sparsity than removing the same number of weights in one shot, because the ranking by magnitude is recomputed after the network has adapted to each cut.</p>
+<div class="pseudocode"><p>Iterative magnitude pruning with rewinding</p><ol>
+<li>Input: network with initial parameters <i>θ</i><sub>0</sub>, pruning fraction <i>p</i>, rounds <i>K</i>, training length <i>N</i>, rewind point <i>j</i> (<i>j</i> = 0 resets to initialization).</li>
+<li>Set the mask <b>z</b> ← <b>1</b>; train for <i>j</i> steps and save the parameters <i>θ</i><sub><i>j</i></sub>.</li>
+<li>For each round <i>k</i> = 1, …, <i>K</i>:<ol><li>train <b>z</b> ⊙ <i>θ</i> from <b>z</b> ⊙ <i>θ</i><sub><i>j</i></sub> for <i>N</i> − <i>j</i> steps;</li><li>among the weights with <i>z</i><sub><i>i</i></sub> = 1, set <i>z</i><sub><i>i</i></sub> ← 0 for the fraction <i>p</i> with the smallest |<i>θ</i><sub><i>i</i></sub>| (per layer, or over the whole network);</li><li>rewind the survivors: <i>θ</i> ← <b>z</b> ⊙ <i>θ</i><sub><i>j</i></sub>.</li></ol></li>
+<li>Return the mask <b>z</b> and the rewound values <b>z</b> ⊙ <i>θ</i><sub><i>j</i></sub>; train them for <i>N</i> − <i>j</i> steps to obtain the final sparse network.</li></ol></div>
+</section>
+<section id="rewinding"><h3>Rewinding</h3>
+<p>For small networks, resetting the survivors to <i>θ</i><sub>0</sub> (rewind point <i>j</i> = 0) is enough. For larger networks trained with large step sizes it often is not: the sparse network trained from <i>θ</i><sub>0</sub> falls short of the dense one. Rewinding instead to the parameters <i>θ</i><sub><i>j</i></sub> from a point early in the original training, a small fraction of the way in, recovers the dense accuracy at substantial sparsity. The early steps appear to move the network into a region from which the sparse subnetwork can be trained reliably.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Top: the fraction of weights left after each of 15 rounds that each remove a fraction <i>p</i> of the survivors. Bottom: a seeded toy layer of 100 weights pruned the same way, each round removing the <i>p</i> × (survivors), rounded, with the smallest magnitude. In a real run the survivors are retrained between rounds and their magnitudes change; in the toy they stay fixed.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="lt-p">Pruned per round <i>p</i>: <output for="lt-p" id="lt-p-out">0.2</output><input id="lt-p" type="range" min="0.05" max="0.5" step="0.05" value="0.2"></label>
+<label for="lt-k">Rounds <i>k</i>: <output for="lt-k" id="lt-k-out">5</output><input id="lt-k" type="range" min="0" max="15" step="1" value="5"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="lt-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">(1 − <i>p</i>)<sup><i>k</i></sup></li><li style="--swatch:var(--warm)">toy layer, kept fraction</li></ul>
+<figure><svg id="lt-plot" role="img" aria-labelledby="lt-plot-title"><title id="lt-plot-title">Fraction of weights left against pruning round</title></svg>
+<figcaption>Line and dots: (1 − <i>p</i>)<sup><i>k</i></sup>. Squares: the toy layer's kept fraction. Dashed vertical line: the round chosen with the slider.</figcaption></figure>
+<figure><svg id="lt-grid" role="img" aria-labelledby="lt-grid-title"><title id="lt-grid-title">The toy layer's 100 weights after the chosen number of rounds</title></svg>
+<figcaption>One square per weight of the toy layer, darker for larger magnitude; mint for positive, amber for negative. Pruned weights are drawn as empty grey outlines.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>(1 − <i>p</i>)<sup><i>k</i></sup></span><output id="lt-exact">—</output></div>
+<div><span>Toy layer, weights left</span><output id="lt-toy">—</output></div>
+<div><span>Smallest surviving |<i>w</i>|</span><output id="lt-min">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p><strong>Rounds.</strong> Prune 30% of the surviving weights per round.</p>
+<ol>
+<li>After four rounds the fraction left is 0.7<sup>4</sup> = 0.2401.</li>
+<li>To keep at most 10% of the weights we need 0.7<sup><i>k</i></sup> ≤ 0.1, that is <i>k</i> ≥ ln 0.1/ln 0.7 ≈ 6.46, so seven rounds; 0.7<sup>7</sup> ≈ 0.0824.</li>
+</ol>
+<p><strong>A toy layer.</strong> Ten weights 0.9, −0.1, 0.4, −0.7, 0.05, 0.3, −0.2, 0.6, 0.15, −0.5, pruned by 30% per round, rounding the count.</p>
+<ol>
+<li>Round 1 removes round(0.3 · 10) = 3 weights, the smallest magnitudes: 0.05, −0.1 and 0.15. Seven remain.</li>
+<li>Round 2 removes round(0.3 · 7) = round(2.1) = 2 weights: −0.2 and 0.3. Five remain: 0.9, 0.4, −0.7, 0.6 and −0.5.</li>
+<li>Rewinding: these five positions keep their values from <i>θ</i><sub>0</sub> (or <i>θ</i><sub><i>j</i></sub>), not their trained values, before training resumes.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1803.03635">The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="feature-learning.html">Builds on: Feature learning beyond the lazy regime</a><a rel="next" href="../topics/adversarial-robustness.html">Next: Adversarial attacks and defenses</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
