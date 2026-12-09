@@ -118,9 +118,9 @@
     },
     {
       "title": "Min-max optimization and equilibria",
-      "url": "topics/min-max-optimization.html",
+      "url": "lessons/min-max-optimization.html",
       "area": "Optimization games",
-      "text": "Min-max optimization and equilibria · Summary · Sources · Training problems that are games rather than minimizations, and why finding even a local equilibrium can be computationally hard."
+      "text": "Min-max optimization and equilibria · Overview · Key ideas · Training as a game · Gradient descent–ascent spirals on a bilinear game · Extragradient converges · How hard is a local equilibrium? · Interactive figure · Worked example · Sources · Optimization games"
     },
     {
       "title": "Contrastive and self-supervised learning",
