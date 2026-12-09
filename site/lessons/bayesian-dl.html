@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bayesian deep learning | Learning Lab</title><meta name="description" content="Bayesian deep learning: the posterior predictive average, the marginal likelihood as an automatic Occam&#x27;s razor, effective dimensionality, and why Bayesian averaging can hurt under covariate shift, with the exact evidence of Bayesian linear regression against the number of basis functions."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./bayesian-dl.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#averaging">Averaging over the posterior</a><a href="#evidence">The marginal likelihood and Occam&#39;s razor</a><a href="#effective-dimension">Effective dimensionality and soft constraints</a><a href="#covariate-shift">Averaging under covariate shift</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Bayesian deep learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A Bayesian treatment keeps a distribution over the parameters instead of one fitted setting, and predicts by averaging over it. This page defines that average, the posterior predictive; shows how the marginal likelihood scores a whole model and penalizes flexibility that the data do not use; counts the parameters the data actually determine with the effective dimensionality; and explains why averaging can hurt when the test inputs move away from the training inputs. The figure computes the exact marginal likelihood of Bayesian linear regression as the number of basis functions grows.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="averaging"><h3>Averaging over the posterior</h3>
+<p>Given data <i>D</i>, a prior <i>p</i>(<i>θ</i>) and a likelihood <i>p</i>(<i>D</i> | <i>θ</i>), Bayes' rule gives the <strong>posterior</strong> <i>p</i>(<i>θ</i> | <i>D</i>) = <i>p</i>(<i>D</i> | <i>θ</i>) <i>p</i>(<i>θ</i>) / <i>p</i>(<i>D</i>). The <strong>posterior predictive</strong> distribution of a new output <i>y</i> at input <b>x</b> averages the model's prediction over the posterior:</p>
+<p class="eq"><i>p</i>(<i>y</i> | <b>x</b>, <i>D</i>) = ∫ <i>p</i>(<i>y</i> | <b>x</b>, <i>θ</i>) <i>p</i>(<i>θ</i> | <i>D</i>) d<i>θ</i>.</p>
+<p>A point estimate <i>θ̂</i> instead predicts with <i>p</i>(<i>y</i> | <b>x</b>, <i>θ̂</i>), which ignores every other setting that also explains the data. When the posterior is concentrated on a few distinct solutions with weights <i>w</i><sub><i>m</i></sub> summing to 1, the integral becomes a weighted average, Σ<sub><i>m</i></sub> <i>w</i><sub><i>m</i></sub> <i>p</i>(<i>y</i> | <b>x</b>, <i>θ</i><sub><i>m</i></sub>). If two solutions disagree about a test point, the average is less confident than either, which is the point: the disagreement is uncertainty that a single solution hides.</p>
+<p>For a deep network the integral has no closed form, and the posterior has many separated modes. The paper Bayesian Deep Learning and a Probabilistic Perspective of Generalization argues that an ensemble of networks trained from different random initializations is a useful approximation to this average, since its members sit in different modes, and it proposes combining such an ensemble with a local Gaussian approximation around each member. It also argues that what matters is the distribution over functions that a prior on weights induces, rather than the prior on weights by itself.</p>
+</section>
+<section id="evidence"><h3>The marginal likelihood and Occam's razor</h3>
+<p>The <strong>marginal likelihood</strong>, or evidence, of a model <i>M</i> is the probability of the data with the parameters integrated out:</p>
+<p class="eq"><i>p</i>(<i>D</i> | <i>M</i>) = ∫ <i>p</i>(<i>D</i> | <i>θ</i>, <i>M</i>) <i>p</i>(<i>θ</i> | <i>M</i>) d<i>θ</i>.</p>
+<p>It is a distribution over data sets, so it sums to 1 over all of them. A model flexible enough to explain many different data sets must spread that unit of probability thinly and gives each one, including the observed one, a small share; a very rigid model explains few data sets and may miss the observed one. The evidence therefore favours the simplest model that still explains the data: an automatic Occam's razor. With prior weights <i>p</i>(<i>M</i>), models are compared by their posterior <i>p</i>(<i>M</i> | <i>D</i>) ∝ <i>p</i>(<i>D</i> | <i>M</i>) <i>p</i>(<i>M</i>).</p>
+<p>Bayesian linear regression makes this exact. With features <i>Φ</i> (an <i>n</i> × <i>K</i> matrix whose row <i>i</i> is <i>φ</i>(<b>x</b><sub><i>i</i></sub>)<sup>⊤</sup>), weights <b>w</b> ~ <i>N</i>(<b>0</b>, <i>s</i><sup>2</sup><i>I</i>) and targets <b>y</b> = <i>Φ</i><b>w</b> + <b>ε</b> with <b>ε</b> ~ <i>N</i>(<b>0</b>, <i>σ</i><sup>2</sup><i>I</i>), the targets are jointly Gaussian, <b>y</b> ~ <i>N</i>(<b>0</b>, <i>C</i>) with <i>C</i> = <i>σ</i><sup>2</sup><i>I</i> + <i>s</i><sup>2</sup><i>ΦΦ</i><sup>⊤</sup>, so</p>
+<p class="eq">log <i>p</i>(<b>y</b>) = −½ <b>y</b><sup>⊤</sup><i>C</i><sup>−1</sup><b>y</b> − ½ log det <i>C</i> − (<i>n</i>/2) log 2π.</p>
+<p>The first term rewards fitting the targets; the second is a complexity penalty, since every extra basis function adds to <i>C</i> and enlarges its determinant whether or not the data need it. Some references write the prior and noise precisions as <i>α</i> = 1/<i>s</i><sup>2</sup> and <i>β</i> = 1/<i>σ</i><sup>2</sup>; this page uses the variances.</p>
+<div class="pseudocode"><p>Exact log evidence of Bayesian linear regression</p><ol>
+<li>Input: features <i>Φ</i> (<i>n</i> × <i>K</i>), targets <b>y</b>, prior variance <i>s</i><sup>2</sup>, noise variance <i>σ</i><sup>2</sup>.</li>
+<li><i>C</i> ← <i>σ</i><sup>2</sup><i>I</i> + <i>s</i><sup>2</sup><i>ΦΦ</i><sup>⊤</sup>.</li>
+<li><i>L</i> ← the Cholesky factor of <i>C</i>, so that <i>C</i> = <i>LL</i><sup>⊤</sup>.</li>
+<li><b>a</b> ← the solution of <i>L</i><b>u</b> = <b>y</b> by forward substitution.</li>
+<li>Return −½ <b>a</b><sup>⊤</sup><b>a</b> − Σ<sub><i>i</i></sub> log <i>L</i><sub><i>ii</i></sub> − (<i>n</i>/2) log 2π.</li></ol></div>
+<p>The paper Bayesian Model Selection, the Marginal Likelihood, and Generalization examines what this number does and does not measure. By the chain rule, log <i>p</i>(<i>D</i>) = Σ<sub><i>i</i></sub> log <i>p</i>(<i>d</i><sub><i>i</i></sub> | <i>d</i><sub>1</sub>, …, <i>d</i><sub><i>i</i>−1</sub>): the evidence scores how well the model predicts each data point from the ones before it, starting from the prior. The paper argues that this is a different question from how well the model will predict after training on all the data, so the evidence can prefer the wrong model, for example one that starts well but learns slowly, and it is sensitive to the prior. It proposes a conditional marginal likelihood, which leaves out the first terms of that sum, as better aligned with generalization.</p>
+</section>
+<section id="effective-dimension"><h3>Effective dimensionality and soft constraints</h3>
+<p>Counting parameters says little about how flexible a model is in practice. In Bayesian linear regression the posterior is <i>N</i>(<b>m</b>, <i>A</i><sup>−1</sup>) with precision <i>A</i> = <i>Φ</i><sup>⊤</sup><i>Φ</i>/<i>σ</i><sup>2</sup> + <i>I</i>/<i>s</i><sup>2</sup>. Along an eigenvector of <i>Φ</i><sup>⊤</sup><i>Φ</i>/<i>σ</i><sup>2</sup> with eigenvalue <i>λ</i><sub><i>i</i></sub>, the variance shrinks from the prior's <i>s</i><sup>2</sup> to 1/(<i>λ</i><sub><i>i</i></sub> + 1/<i>s</i><sup>2</sup>). The number of directions the data pin down is</p>
+<p class="eq"><i>N</i><sub>eff</sub> = Σ<sub><i>i</i></sub> <i>λ</i><sub><i>i</i></sub> / (<i>λ</i><sub><i>i</i></sub> + 1/<i>s</i><sup>2</sup>),</p>
+<p>a sum of terms between 0 (a direction the data do not inform) and 1 (one they determine). The paper Rethinking Parameter Counting in Deep Models: Effective Dimensionality Revisited applies the same formula to the eigenvalues of the Hessian of the training loss of a network, and reports that this effective dimensionality tracks generalization in cases where the raw parameter count does not, including double descent as width grows.</p>
+<p>The same view suggests building preferences into the prior instead of hard-coding them into the architecture. The paper Residual Pathway Priors for Soft Equivariance Constraints pairs a constrained component, such as a layer that respects a symmetry, with a flexible one, and gives the flexible one a tighter prior. The model then explains the data with the constrained part when it can and calls on the flexible part only as far as the data demand, so an approximate symmetry is used without being imposed exactly.</p>
+</section>
+<section id="covariate-shift"><h3>Averaging under covariate shift</h3>
+<p>Under <strong>covariate shift</strong> the input distribution changes between training and test while <i>p</i>(<i>y</i> | <b>x</b>) stays the same. Suppose some direction <b>v</b> of input space never varies in the training inputs, such as a pixel that is always zero. The likelihood is then flat along the matching weight direction, so the posterior there equals the prior. Every posterior sample carries a random weight along <b>v</b>; a point estimate with a Gaussian penalty sets it to zero. When a test input does vary along <b>v</b>, each sample's prediction moves by an amount set only by the prior.</p>
+<p>For a linear model the posterior mean along <b>v</b> is still 0, so the averaged prediction only becomes more uncertain. In a network those random weights feed the first layer, and after the nonlinearity they change the hidden features of every sample. The paper Dangers of Bayesian Model Averaging under Covariate Shift reports that averaging over carefully sampled posteriors can, for this reason, be less robust to some input corruptions than a single regularized solution, and proposes priors that follow the covariance of the training inputs, so that directions without training variation get little prior variance.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Twenty-four inputs drawn uniformly on [−1, 1] get targets from a smooth function plus Gaussian noise with <i>σ</i> = 0.25. The model uses the first <i>K</i> Legendre polynomials as basis functions, a prior <b>w</b> ~ <i>N</i>(<b>0</b>, <i>s</i><sup>2</sup><i>I</i>) and the known noise level. The upper plot shows the data, the true function and the posterior predictive mean with a band of two predictive standard deviations. The lower plot is the exact log marginal likelihood for every <i>K</i> from 1 to 12, computed as in the pseudocode; the enlarged point is the current <i>K</i> and the dotted line marks the best one. Past the best <i>K</i> the data-fit term improves only slightly while the complexity term falls by more, so the evidence drops. The complexity term is positive here because the noise variance is below 1; only its change with <i>K</i> matters.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="bdl-K">Basis functions <i>K</i>: <output for="bdl-K" id="bdl-K-out">5</output><input id="bdl-K" type="range" min="1" max="12" step="1" value="5"></label>
+<label for="bdl-s">Prior standard deviation <i>s</i>: <output for="bdl-s" id="bdl-s-out">1.0</output><input id="bdl-s" type="range" min="0.1" max="3" step="0.1" value="1"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="bdl-new">New data</button><button type="button" id="bdl-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--warm)">data</li><li style="--swatch:var(--muted);--style:dashed">true function</li><li style="--swatch:var(--violet)">predictive mean (band: ±2 sd)</li><li style="--swatch:var(--mint)">log marginal likelihood</li></ul>
+<figure><svg id="bdl-fit" role="img" aria-labelledby="bdl-fit-title"><title id="bdl-fit-title">Data, true function and the posterior predictive mean with a two-standard-deviation band</title></svg>
+<figcaption>With few basis functions the mean cannot follow the data; with many, the band widens between and beyond the data.</figcaption></figure>
+<figure><svg id="bdl-ev" role="img" aria-labelledby="bdl-ev-title"><title id="bdl-ev-title">Exact log marginal likelihood against the number of basis functions</title></svg>
+<figcaption>Values below the axis, such as a single constant basis function, are drawn at its lower edge.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>log <i>p</i>(<b>y</b>) at this <i>K</i></span><output id="bdl-total">—</output></div>
+<div><span>Data fit −½ <b>y</b><sup>⊤</sup><i>C</i><sup>−1</sup><b>y</b></span><output id="bdl-fitterm">—</output></div>
+<div><span>Complexity −½ log det <i>C</i></span><output id="bdl-complexity">—</output></div>
+<div><span><i>K</i> with the largest evidence</span><output id="bdl-best">—</output></div>
+<div><span>Effective number of parameters <i>N</i><sub>eff</sub></span><output id="bdl-gamma">—</output></div>
+<div><span>Data seed</span><output id="bdl-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Two models have log marginal likelihoods −10 and −11 on the same data and equal prior weights. For a new input, the first predicts <i>p</i>(<i>y</i> = 1) = 0.9 and the second 0.2.</p>
+<ol>
+<li>The posterior weights are proportional to <i>e</i><sup>−10</sup> and <i>e</i><sup>−11</sup>. Dividing by their sum, <i>w</i><sub>1</sub> = 1/(1 + <i>e</i><sup>−1</sup>) ≈ 0.7311 and <i>w</i><sub>2</sub> ≈ 0.2689. A difference of 1 in log evidence is a Bayes factor of <i>e</i> ≈ 2.718.</li>
+<li>The averaged prediction is 0.7311 × 0.9 + 0.2689 × 0.2 ≈ 0.6580 + 0.0538 = 0.7118.</li>
+<li>Keeping only the better model would predict 0.9. The average is pulled toward the second model by its share of the posterior, which reflects real doubt about which model is right.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2002.08791">Bayesian Deep Learning and a Probabilistic Perspective of Generalization (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2202.11678">Bayesian Model Selection, the Marginal Likelihood, and Generalization (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2106.11905">Dangers of Bayesian Model Averaging under Covariate Shift (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2003.02139">Rethinking Parameter Counting in Deep Models: Effective Dimensionality Revisited (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2112.01388">Residual Pathway Priors for Soft Equivariance Constraints (arXiv)</a></li>
+<li><a href="https://youtu.be/lhwk4ESlyMA">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="meta-learning.html">Builds on: Meta-learning</a><a rel="next" href="sequence-models.html">Next: LSTMs and transformers</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

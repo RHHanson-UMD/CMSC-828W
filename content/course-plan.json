@@ -469,7 +469,12 @@
             "https://arxiv.org/abs/2112.01388",
             "https://youtu.be/lhwk4ESlyMA"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/bayesian-dl.html"
+          ],
+          "review": "bayesian-dl-practice",
+          "mastery": "bayesian-dl"
         },
         {
           "id": "sequence-models",
@@ -483,7 +488,12 @@
             "https://www.deeplearningbook.org/",
             "https://arxiv.org/abs/1706.03762"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/sequence-models.html"
+          ],
+          "review": "sequence-models-practice",
+          "mastery": "sequence-models"
         },
         {
           "id": "deep-rl",
@@ -492,7 +502,12 @@
           "sources": [
             "https://spinningup.openai.com/"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/deep-rl.html"
+          ],
+          "review": "deep-rl-practice",
+          "mastery": "deep-rl"
         },
         {
           "id": "explainability",
@@ -501,7 +516,12 @@
           "sources": [
             "https://arxiv.org/abs/1703.04730"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/explainability.html"
+          ],
+          "review": "explainability-practice",
+          "mastery": "explainability"
         },
         {
           "id": "fairness",
@@ -511,7 +531,12 @@
             "https://doi.org/10.1145/3351095.3372851",
             "https://papers.nips.cc/paper/2020/hash/2b64c2f19d868305aa8bbc2d72902cc5-Abstract.html"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/fairness.html"
+          ],
+          "review": "fairness-practice",
+          "mastery": "fairness"
         },
         {
           "id": "program-synthesis",

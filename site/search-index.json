@@ -142,33 +142,33 @@
     },
     {
       "title": "Bayesian deep learning",
-      "url": "topics/bayesian-dl.html",
+      "url": "lessons/bayesian-dl.html",
       "area": "Further topics",
-      "text": "Bayesian deep learning · Summary · Sources · Marginalizing over weights instead of picking one, the marginal likelihood for model selection, and when Bayesian averaging helps or hurts."
+      "text": "Bayesian deep learning · Overview · Key ideas · Averaging over the posterior · The marginal likelihood and Occam's razor · Effective dimensionality and soft constraints · Averaging under covariate shift · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "LSTMs and transformers",
-      "url": "topics/sequence-models.html",
+      "url": "lessons/sequence-models.html",
       "area": "Further topics",
-      "text": "LSTMs and transformers · Summary · Sources · Recurrent networks with gated memory, and attention-only transformers that replaced them."
+      "text": "LSTMs and transformers · Overview · Key ideas · Recurrent networks and vanishing gradients · LSTM gates and the cell state · Scaled dot-product attention · Multi-head attention and the transformer · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Deep reinforcement learning",
-      "url": "topics/deep-rl.html",
+      "url": "lessons/deep-rl.html",
       "area": "Further topics",
-      "text": "Deep reinforcement learning · Summary · Sources · Learning policies and value functions with deep networks from reward alone."
+      "text": "Deep reinforcement learning · Overview · Key ideas · Markov decision processes and the return · Value functions and the Bellman equations · Q-learning and deep Q-networks · Policy gradients · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Interpretation and influence functions",
-      "url": "topics/explainability.html",
+      "url": "lessons/explainability.html",
       "area": "Further topics",
-      "text": "Interpretation and influence functions · Summary · Sources · Explaining a model's prediction by attributing it to input features or to the training points that most influenced it."
+      "text": "Interpretation and influence functions · Overview · Key ideas · Gradient saliency and integrated gradients · Influence functions: upweighting one training point · Leave-one-out and what the approximation assumes · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Fairness in consequential decisions",
-      "url": "topics/fairness.html",
+      "url": "lessons/fairness.html",
       "area": "Further topics",
-      "text": "Fairness in consequential decisions · Summary · Sources · Evaluating risk assessments with counterfactual outcomes, and predicting when some confounders are unavailable at run time."
+      "text": "Fairness in consequential decisions · Overview · Key ideas · Group criteria and their gaps · Counterfactual evaluation · Runtime confounding · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Learning-based program synthesis",
@@ -228,7 +228,7 @@
       "title": "Resources",
       "url": "resources.html",
       "area": "Study tools",
-      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Density ratios and controllable generation · Diffusion models · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Flow-based models · Generative a"
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Bayesian deep learning · Provable defenses · Density ratios and controllable generation · Deep reinforcement learning · Diffusion models · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · Interpretation and "
     }
   ]
 }

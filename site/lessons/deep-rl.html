@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deep reinforcement learning | Learning Lab</title><meta name="description" content="Deep reinforcement learning: Markov decision processes and the discounted return, value functions and the Bellman equations, Q-learning with replay and target networks, and policy gradients, with value iteration on a small gridworld."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./deep-rl.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#mdp">Markov decision processes and the return</a><a href="#values">Value functions and the Bellman equations</a><a href="#q-learning">Q-learning and deep Q-networks</a><a href="#policy-gradient">Policy gradients</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Deep reinforcement learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">In reinforcement learning an agent acts, sees the consequences and receives rewards, and must learn from reward alone which actions are good. This page sets up Markov decision processes and the discounted return, defines value functions through the Bellman equations, and covers the two main families of deep methods: Q-learning with a network as the value function, made stable with a replay buffer and a target network, and policy gradients, which adjust a policy network directly. The figure runs value iteration on a small gridworld, one sweep at a time.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="mdp"><h3>Markov decision processes and the return</h3>
+<p>A <strong>Markov decision process</strong> has states <i>s</i>, actions <i>a</i>, transition probabilities <i>P</i>(<i>s</i>′ | <i>s</i>, <i>a</i>), a reward <i>r</i><sub><i>t</i></sub> = <i>r</i>(<i>s</i><sub><i>t</i></sub>, <i>a</i><sub><i>t</i></sub>, <i>s</i><sub><i>t</i>+1</sub>) for each step, and a discount factor <i>γ</i> ∈ [0, 1). Markov means the next state depends only on the current state and action, not on the history. A <strong>policy</strong> <i>π</i>(<i>a</i> | <i>s</i>) chooses actions, and running it produces a trajectory <i>τ</i> = (<i>s</i><sub>0</sub>, <i>a</i><sub>0</sub>, <i>s</i><sub>1</sub>, <i>a</i><sub>1</sub>, …). The goal is to maximize the expected <strong>discounted return</strong></p>
+<p class="eq"><i>R</i>(<i>τ</i>) = Σ<sub><i>t</i>=0</sub><sup>∞</sup> <i>γ</i><sup><i>t</i></sup> <i>r</i><sub><i>t</i></sub> = <i>r</i><sub>0</sub> + <i>γr</i><sub>1</sub> + <i>γ</i><sup>2</sup><i>r</i><sub>2</sub> + ⋯, &nbsp; <i>J</i>(<i>π</i>) = 𝔼<sub><i>τ</i>∼<i>π</i></sub>[<i>R</i>(<i>τ</i>)].</p>
+<p>The discount makes the sum finite when rewards are bounded (at most max|<i>r</i>|/(1 − <i>γ</i>)) and makes the agent prefer reward sooner. It also obeys the recursion <i>G</i><sub><i>t</i></sub> = <i>r</i><sub><i>t</i></sub> + <i>γG</i><sub><i>t</i>+1</sub> for the return <i>G</i><sub><i>t</i></sub> from step <i>t</i> on, which is the seed of every Bellman equation below. The Spinning Up guide indexes rewards as here, <i>r</i><sub><i>t</i></sub> for the reward of step <i>t</i>; some references write it <i>r</i><sub><i>t</i>+1</sub>.</p>
+</section>
+<section id="values"><h3>Value functions and the Bellman equations</h3>
+<p>The <strong>value</strong> of a state under <i>π</i> is the expected return starting there, <i>V</i><sup><i>π</i></sup>(<i>s</i>) = 𝔼[<i>G</i><sub>0</sub> | <i>s</i><sub>0</sub> = <i>s</i>], and the <strong>action value</strong> <i>Q</i><sup><i>π</i></sup>(<i>s</i>, <i>a</i>) also fixes the first action. Taking one step of the recursion gives the Bellman equations</p>
+<p class="eq"><i>V</i><sup><i>π</i></sup>(<i>s</i>) = Σ<sub><i>a</i></sub> <i>π</i>(<i>a</i> | <i>s</i>) Σ<sub><i>s</i>′</sub> <i>P</i>(<i>s</i>′ | <i>s</i>, <i>a</i>) [<i>r</i>(<i>s</i>, <i>a</i>, <i>s</i>′) + <i>γV</i><sup><i>π</i></sup>(<i>s</i>′)],<br>
+<i>V</i><sup>*</sup>(<i>s</i>) = max<sub><i>a</i></sub> Σ<sub><i>s</i>′</sub> <i>P</i>(<i>s</i>′ | <i>s</i>, <i>a</i>) [<i>r</i>(<i>s</i>, <i>a</i>, <i>s</i>′) + <i>γV</i><sup>*</sup>(<i>s</i>′)].</p>
+<p>For a fixed policy the first is a linear system, (<i>I</i> − <i>γP</i><sub><i>π</i></sub>)<b>v</b> = <b>r</b><sub><i>π</i></sub>, in the vector <b>v</b> of state values. The second, the <strong>optimality equation</strong>, has a max; a policy that acts greedily with respect to <i>V</i><sup>*</sup> is optimal. <strong>Value iteration</strong> turns the optimality equation into an update. The update is a <i>γ</i>-contraction in the largest absolute difference over states, ‖·‖<sub>∞</sub>, so the error shrinks by at least a factor <i>γ</i> per sweep from any start.</p>
+<div class="pseudocode"><p>Value iteration</p><ol>
+<li>Input: a finite MDP; discount <i>γ</i> &lt; 1; tolerance <i>δ</i> &gt; 0.</li>
+<li><i>V</i>(<i>s</i>) ← 0 for every state.</li>
+<li>Repeat:
+<ol><li>For every non-terminal state <i>s</i>: <i>V</i><sub>new</sub>(<i>s</i>) ← max<sub><i>a</i></sub> Σ<sub><i>s</i>′</sub> <i>P</i>(<i>s</i>′ | <i>s</i>, <i>a</i>) [<i>r</i>(<i>s</i>, <i>a</i>, <i>s</i>′) + <i>γV</i>(<i>s</i>′)].</li>
+<li>Δ ← max<sub><i>s</i></sub> |<i>V</i><sub>new</sub>(<i>s</i>) − <i>V</i>(<i>s</i>)|; <i>V</i> ← <i>V</i><sub>new</sub>.</li></ol></li>
+<li>Until Δ &lt; <i>δ</i>. Then ‖<i>V</i> − <i>V</i><sup>*</sup>‖<sub>∞</sub> ≤ <i>γ</i>Δ/(1 − <i>γ</i>).</li>
+<li>Return <i>V</i> and the greedy policy <i>π</i>(<i>s</i>) = argmax<sub><i>a</i></sub> Σ<sub><i>s</i>′</sub> <i>P</i>(<i>s</i>′ | <i>s</i>, <i>a</i>) [<i>r</i>(<i>s</i>, <i>a</i>, <i>s</i>′) + <i>γV</i>(<i>s</i>′)].</li></ol></div>
+</section>
+<section id="q-learning"><h3>Q-learning and deep Q-networks</h3>
+<p>Value iteration needs the transition probabilities. <strong>Q-learning</strong> learns <i>Q</i><sup>*</sup> from sampled transitions (<i>s</i>, <i>a</i>, <i>r</i>, <i>s</i>′) instead, by moving <i>Q</i>(<i>s</i>, <i>a</i>) toward the one-step target</p>
+<p class="eq"><i>y</i> = <i>r</i> + <i>γ</i> max<sub><i>a</i>′</sub> <i>Q</i>(<i>s</i>′, <i>a</i>′), &nbsp; <i>Q</i>(<i>s</i>, <i>a</i>) ← <i>Q</i>(<i>s</i>, <i>a</i>) + <i>η</i> (<i>y</i> − <i>Q</i>(<i>s</i>, <i>a</i>)),</p>
+<p>with <i>y</i> = <i>r</i> when <i>s</i>′ ends the episode. The max makes it <em>off-policy</em>: the target describes acting greedily, whatever policy collected the data. A tabular version converges to <i>Q</i><sup>*</sup> when every pair is visited infinitely often and the step sizes decay suitably.</p>
+<p>With large state spaces, a network <i>Q</i>(<i>s</i>, <i>a</i>; <i>θ</i>) replaces the table and is trained to reduce (<i>y</i> − <i>Q</i>(<i>s</i>, <i>a</i>; <i>θ</i>))<sup>2</sup>. Two devices make this workable. A <strong>replay buffer</strong> stores past transitions and trains on random minibatches from it, which breaks the strong correlation between consecutive steps and reuses data. A <strong>target network</strong> with parameters <i>θ</i><sup>−</sup>, a copy of <i>θ</i> that is refreshed only occasionally or moved slowly toward it, computes <i>y</i>, so the regression target does not shift with every gradient step. The Spinning Up guide writes the value network's parameters as <i>φ</i>; this page uses <i>θ</i> throughout.</p>
+<div class="pseudocode"><p>Q-learning with a network, a replay buffer and a target network</p><ol>
+<li>Input: a network <i>Q</i>(·, ·; <i>θ</i>); step size <i>η</i>; discount <i>γ</i>; refresh interval <i>C</i>; exploration rate <i>ε</i>.</li>
+<li><i>θ</i><sup>−</sup> ← <i>θ</i>; buffer <i>B</i> ← empty.</li>
+<li>For each environment step:
+<ol><li>In state <i>s</i>, take a random action with probability <i>ε</i>, otherwise argmax<sub><i>a</i></sub> <i>Q</i>(<i>s</i>, <i>a</i>; <i>θ</i>); observe <i>r</i>, <i>s</i>′ and whether the episode ended; add the transition to <i>B</i>.</li>
+<li>Sample a minibatch from <i>B</i>; for each transition, <i>y</i> ← <i>r</i> if it ended the episode, else <i>r</i> + <i>γ</i> max<sub><i>a</i>′</sub> <i>Q</i>(<i>s</i>′, <i>a</i>′; <i>θ</i><sup>−</sup>).</li>
+<li><i>θ</i> ← <i>θ</i> − <i>η</i>∇<sub><i>θ</i></sub> of the mean of (<i>y</i> − <i>Q</i>(<i>s</i>, <i>a</i>; <i>θ</i>))<sup>2</sup>, with <i>y</i> held fixed.</li>
+<li>Every <i>C</i> steps, <i>θ</i><sup>−</sup> ← <i>θ</i>.</li></ol></li></ol></div>
+</section>
+<section id="policy-gradient"><h3>Policy gradients</h3>
+<p>Instead of learning values and acting greedily, a policy network <i>π</i><sub><i>θ</i></sub>(<i>a</i> | <i>s</i>) can be improved by gradient ascent on <i>J</i>. The log-derivative identity ∇<sub><i>θ</i></sub><i>p</i> = <i>p</i>∇<sub><i>θ</i></sub> log <i>p</i>, applied to the probability of a trajectory, gives</p>
+<p class="eq">∇<sub><i>θ</i></sub><i>J</i>(<i>π</i><sub><i>θ</i></sub>) = 𝔼<sub><i>τ</i>∼<i>π</i><sub><i>θ</i></sub></sub>[ Σ<sub><i>t</i></sub> ∇<sub><i>θ</i></sub> log <i>π</i><sub><i>θ</i></sub>(<i>a</i><sub><i>t</i></sub> | <i>s</i><sub><i>t</i></sub>) <i>A</i><sub><i>t</i></sub> ],</p>
+<p>where the weight <i>A</i><sub><i>t</i></sub> can be the whole return <i>R</i>(<i>τ</i>), the return from step <i>t</i> on, or an <strong>advantage</strong> estimate <i>Q</i>(<i>s</i><sub><i>t</i></sub>, <i>a</i><sub><i>t</i></sub>) − <i>V</i>(<i>s</i><sub><i>t</i></sub>). The transition probabilities drop out because they do not depend on <i>θ</i>, so the gradient can be estimated from sampled trajectories alone. Subtracting a baseline that depends only on the state leaves the expectation unchanged and can greatly reduce the variance; actor-critic methods learn <i>V</i> as that baseline. Policy gradients handle continuous actions naturally but are on-policy: each estimate needs fresh trajectories from the current policy.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A gridworld five cells wide and four tall, with two walls. Entering the goal gives +1 and entering the trap −1, and both end the episode; every other move costs 0.04. A move goes the intended way with probability 0.8 and slips to each side with probability 0.1; moving into a wall or the edge leaves the agent in place. Value iteration starts from <i>V</i><sub>0</sub> = 0. Each cell shows <i>V</i><sub><i>k</i></sub> after <i>k</i> sweeps, and the arrow is the greedy action with respect to <i>V</i><sub><i>k</i></sub>. The start cell has a violet outline. Step through the first sweeps and watch the goal's value spread outward one cell per sweep. Then raise <i>γ</i> toward 1: convergence slows, because the error shrinks by a factor of <i>γ</i> per sweep.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="rl-gamma">Discount <i>γ</i>: <output for="rl-gamma" id="rl-gamma-out">0.90</output><input id="rl-gamma" type="range" min="0.5" max="0.99" step="0.01" value="0.9"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="rl-step">Step</button><button type="button" id="rl-run">Run to convergence</button><button type="button" id="rl-reset" data-reset>Reset</button></div>
+<figure><svg id="rl-plot" role="img" aria-labelledby="rl-plot-title"><title id="rl-plot-title">Gridworld with the value of each cell after the current number of value-iteration sweeps and the greedy action</title></svg>
+<figcaption>Green shades mark positive values and orange negative ones. Arrows appear after the first sweep.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Sweeps <i>k</i></span><output id="rl-k">0</output></div>
+<div><span>Last change ‖<i>V</i><sub><i>k</i></sub> − <i>V</i><sub><i>k</i>−1</sub>‖<sub>∞</sub></span><output id="rl-change">—</output></div>
+<div><span>Bound <i>γ</i>/(1 − <i>γ</i>) × last change</span><output id="rl-bound">—</output></div>
+<div><span>Actual error ‖<i>V</i><sub><i>k</i></sub> − <i>V</i><sup>*</sup>‖<sub>∞</sub></span><output id="rl-error">—</output></div>
+<div><span>Value of the start cell</span><output id="rl-start">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>An episode gives rewards 0, 0 and 5 and then ends, with <i>γ</i> = 0.8. Separately, a Q-learning agent sees the transition (<i>s</i>, <i>a</i>, <i>r</i> = 1, <i>s</i>′) with <i>γ</i> = 0.9, current estimate <i>Q</i>(<i>s</i>, <i>a</i>) = 4, values <i>Q</i>(<i>s</i>′, ·) = (2, 5, 3) for the three actions in <i>s</i>′, and step size <i>η</i> = 0.1.</p>
+<ol>
+<li>Return: 0 + 0.8 × 0 + 0.8<sup>2</sup> × 5 = 0.64 × 5 = 3.2. By the recursion from the end: <i>G</i><sub>2</sub> = 5, <i>G</i><sub>1</sub> = 0 + 0.8 × 5 = 4, <i>G</i><sub>0</sub> = 0 + 0.8 × 4 = 3.2.</li>
+<li>Q-learning target: <i>y</i> = 1 + 0.9 × max(2, 5, 3) = 1 + 4.5 = 5.5. The max picks the greedy action in <i>s</i>′, whichever action the agent takes next.</li>
+<li>Update: <i>Q</i>(<i>s</i>, <i>a</i>) ← 4 + 0.1 × (5.5 − 4) = 4.15.</li>
+<li>Had <i>s</i>′ ended the episode, the target would be just <i>r</i> = 1, and the update would give 4 + 0.1 × (1 − 4) = 3.7.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://spinningup.openai.com/">OpenAI, Spinning Up in Deep RL</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="sequence-models.html">Builds on: LSTMs and transformers</a><a rel="next" href="explainability.html">Next: Interpretation and influence functions</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
