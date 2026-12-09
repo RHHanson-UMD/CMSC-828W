@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Robot policies from human data | Learning Lab</title><meta name="description" content="Robot policies from human data: behaviour cloning, weighting demonstrators by expertise, learning from play, and low-dimensional latent actions for assistive control and language, with a one-dimensional joystick driving a learned two-dimensional motion."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./robot-learning.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#cloning">Behaviour cloning</a><a href="#expertise">Demonstrators of mixed skill</a><a href="#play">Learning from play</a><a href="#latent-actions">Latent actions for assistive control and language</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Robot policies from human data</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A robot can learn what to do by imitating people instead of being given a reward. Human data come in many forms: careful demonstrations, demonstrations from people of very different skill, hours of undirected play, and the commands people give through a joystick or in words. This page starts from behaviour cloning, shows how weighting demonstrators by their expertise changes the cloned action, and then turns to latent actions: a learned low-dimensional control space that lets a person steer a many-jointed robot with a simple input. In the figure, a one-dimensional joystick drives a two-dimensional motion learned from synthetic demonstrations.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="cloning"><h3>Behaviour cloning</h3>
+<p>A policy <i>π</i><sub><i>θ</i></sub>(<b>a</b> | <b>s</b>) maps a state <b>s</b> to a distribution over actions <b>a</b>. Given demonstrations <i>D</i> = {(<b>s</b><sub><i>i</i></sub>, <b>a</b><sub><i>i</i></sub>)}, <strong>behaviour cloning</strong> treats imitation as supervised learning and minimizes</p>
+<p class="eq"><i>L</i>(<i>θ</i>) = −(1/<i>n</i>) Σ<sub><i>i</i></sub> log <i>π</i><sub><i>θ</i></sub>(<b>a</b><sub><i>i</i></sub> | <b>s</b><sub><i>i</i></sub>).</p>
+<p>For a Gaussian policy with mean <b>μ</b><sub><i>θ</i></sub>(<b>s</b>) and fixed variance this is, up to constants, the squared error (1/<i>n</i>) Σ<sub><i>i</i></sub> ‖<b>a</b><sub><i>i</i></sub> − <b>μ</b><sub><i>θ</i></sub>(<b>s</b><sub><i>i</i></sub>)‖². Cloning is simple, but its training states come from the demonstrator. Once the learned policy makes a small mistake it reaches states the data rarely cover, where its mistakes can be larger, so errors can compound over a long task. A squared-error fit also averages: if some demonstrators go left around an obstacle and others go right, the mean action may go straight into it.</p>
+</section>
+<section id="expertise"><h3>Demonstrators of mixed skill</h3>
+<p>Data pooled from many people mixes good and poor demonstrations. Give demonstrator <i>d</i> a weight <i>w</i><sub><i>d</i></sub> ≥ 0 that reflects their expertise and minimize the weighted loss Σ<sub><i>i</i></sub> <i>w</i><sub><i>d</i>(<i>i</i>)</sub> ‖<b>a</b><sub><i>i</i></sub> − <b>μ</b><sub><i>θ</i></sub>(<b>s</b><sub><i>i</i></sub>)‖². If several demonstrators act in the same state <b>s</b> and the policy can fit that state freely, setting the gradient to zero gives the <strong>expertise-weighted cloned action</strong></p>
+<p class="eq"><b>μ</b>(<b>s</b>) = Σ<sub><i>i</i></sub> <i>w</i><sub><i>i</i></sub><b>a</b><sub><i>i</i></sub> / Σ<sub><i>i</i></sub> <i>w</i><sub><i>i</i></sub>,</p>
+<p>a weighted average that ignores the weights' overall scale. Equal weights recover plain cloning, which lets an unskilled demonstrator pull the policy as hard as an expert. The weights are rarely known. The paper Imitation Learning by Estimating Expertise of Demonstrators addresses this: in outline, it models each demonstrator as following a shared good policy more or less reliably, with a learned expertise level that may vary with the state, and fits the policy and the expertise levels together without expertise labels. It reports that this outperforms plain behaviour cloning when demonstrators differ in skill.</p>
+</section>
+<section id="play"><h3>Learning from play</h3>
+<p>Collecting a separate set of demonstrations for every task is costly. <strong>Play data</strong>, long stretches of people freely interacting with objects in a scene, are cheaper and cover many behaviours, but carry no task labels. A common recipe learns a latent variable <b>z</b> that summarizes what happens over a window of play, and a policy <i>π</i><sub><i>θ</i></sub>(<b>a</b> | <b>s</b>, <b>z</b>) conditioned on it; at test time a goal selects <b>z</b>. The paper PLATO: Predicting Latent Affordances Through Object-Centric Play organizes this around objects: in outline, it splits play into periods of interaction with an object and learns a latent space of those interactions, which the policy then uses. It reports improvements over earlier ways of learning from play on its tasks.</p>
+</section>
+<section id="latent-actions"><h3>Latent actions for assistive control and language</h3>
+<p>A person using an assistive robot arm may have a joystick with one or two axes, while the arm has six or seven joints. A <strong>latent action</strong> model learns, from demonstrations, a decoder <b>a</b> = <i>φ</i>(<b>s</b>, <b>z</b>) that turns a low-dimensional input <b>z</b> into a full robot action, depending on the state. Because it is conditioned on <b>s</b>, the same joystick push can mean "move toward the cup" in one place and "tilt to pour" in another. The paper Controlling Assistive Robots with Learned Latent Actions learns such a decoder with a state-conditioned autoencoder trained on task demonstrations, and reports user studies that favour it over a standard way of teleoperating the arm. The paper LILA: Language-Informed Latent Actions also conditions the decoder on a language instruction, so that the meaning of the joystick axes changes with what the user asked for.</p>
+<div class="pseudocode"><p>Driving a robot through a latent action space</p><ol>
+<li>Input: a decoder <i>φ</i>(<b>s</b>, <b>z</b>) learned from demonstrations; the current state <b>s</b>.</li>
+<li>Repeat while the user is in control:</li>
+<li>Read the joystick value <b>z</b> (here one number in [−1, 1]).</li>
+<li><b>a</b> ← <i>φ</i>(<b>s</b>, <b>z</b>).</li>
+<li>Apply <b>a</b>; observe the new state <b>s</b>.</li></ol></div>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Fourteen synthetic demonstrations (faint violet) move a point counterclockwise along arcs at radii between 1.6 and 2.6. At each state, the figure's decoder takes the main direction <b>u</b>(<b>s</b>) of the demonstrated motions nearby (the top eigenvector of their distance-weighted second-moment matrix, signed to agree with them) and their typical length <i>α</i>(<b>s</b>) along it, and maps the joystick value <i>z</i> to the motion <b>a</b> = <i>z</i> <i>α</i>(<b>s</b>) <b>u</b>(<b>s</b>). This local linear map stands in for a trained decoder. The grey arrows show <b>u</b> on a grid. Push the joystick and the point follows the curved demonstrations, though the input is a single number; away from the data the decoder has nothing to go on and the point stops.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="rb-z">Joystick value <i>z</i>: <output for="rb-z" id="rb-z-out">0.60</output><input id="rb-z" type="range" min="-1" max="1" step="0.1" value="0.6"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="rb-once">Push once</button><button type="button" id="rb-ten">Hold for 10 steps</button><button type="button" id="rb-new">New demonstrations</button><button type="button" id="rb-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--violet)">demonstrations</li><li style="--swatch:var(--muted)">learned direction <b>u</b></li><li style="--swatch:var(--mint)">path driven by the joystick</li><li style="--swatch:var(--warm)">next motion (drawn 3 times longer)</li></ul>
+<figure><svg id="rb-plot" role="img" aria-labelledby="rb-plot-title"><title id="rb-plot-title">Demonstrated arcs, the learned direction field, and the path of a point driven by a one-dimensional joystick through the learned latent action</title></svg>
+<figcaption>Negative <i>z</i> moves against the demonstrations; <i>z</i> = 0 holds still.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Position <b>s</b></span><output id="rb-pos">—</output></div>
+<div><span>Motion <b>a</b> for this <i>z</i></span><output id="rb-action">—</output></div>
+<div><span>Share of local motion along <b>u</b></span><output id="rb-share">—</output></div>
+<div><span>Joystick steps taken</span><output id="rb-steps">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Three demonstrators act in the same state with one-dimensional actions 1, 0.5 and −1. Their estimated expertise weights are 0.6, 0.3 and 0.1.</p>
+<ol>
+<li>Weighted cloned action: (0.6 × 1 + 0.3 × 0.5 + 0.1 × (−1))/(0.6 + 0.3 + 0.1) = (0.6 + 0.15 − 0.1)/1 = 0.65.</li>
+<li>Check that it minimizes the weighted squared loss: the derivative 2 Σ<sub><i>i</i></sub> <i>w</i><sub><i>i</i></sub>(<i>μ</i> − <i>a</i><sub><i>i</i></sub>) at <i>μ</i> = 0.65 is 2(0.6 × (−0.35) + 0.3 × 0.15 + 0.1 × 1.65) = 2(−0.21 + 0.045 + 0.165) = 0.</li>
+<li>Plain cloning with equal weights gives (1 + 0.5 − 1)/3 ≈ 0.1667. The least skilled demonstrator moves the result from 0.65 to about a quarter of that.</li>
+<li>Doubling every weight leaves 0.65 unchanged: only the weights' ratios matter.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2203.05630">PLATO: Predicting Latent Affordances Through Object-Centric Play (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2202.01288">Imitation Learning by Estimating Expertise of Demonstrators (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2111.03205">LILA: Language-Informed Latent Actions (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1909.09674">Controlling Assistive Robots with Learned Latent Actions (arXiv)</a></li>
+<li><a href="https://youtu.be/CsR-DJquZKo">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="program-synthesis.html">Builds on: Learning-based program synthesis</a><a rel="next" href="graph-neural-networks.html">Next: Graph neural networks</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

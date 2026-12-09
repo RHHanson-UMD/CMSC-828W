@@ -550,7 +550,12 @@
             "https://arxiv.org/abs/2209.15003",
             "https://youtu.be/dbGM5bu8118"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/program-synthesis.html"
+          ],
+          "review": "program-synthesis-practice",
+          "mastery": "program-synthesis"
         },
         {
           "id": "robot-learning",
@@ -563,7 +568,12 @@
             "https://arxiv.org/abs/1909.09674",
             "https://youtu.be/CsR-DJquZKo"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/robot-learning.html"
+          ],
+          "review": "robot-learning-practice",
+          "mastery": "robot-learning"
         },
         {
           "id": "graph-neural-networks",
@@ -572,7 +582,12 @@
           "sources": [
             "https://distill.pub/2021/gnn-intro/"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/graph-neural-networks.html"
+          ],
+          "review": "graph-neural-networks-practice",
+          "mastery": "graph-neural-networks"
         },
         {
           "id": "federated-learning",
@@ -581,7 +596,12 @@
           "sources": [
             "https://arxiv.org/abs/1602.05629"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/federated-learning.html"
+          ],
+          "review": "federated-learning-practice",
+          "mastery": "federated-learning"
         },
         {
           "id": "privacy",
@@ -590,7 +610,12 @@
           "sources": [
             "https://arxiv.org/abs/1607.00133"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/privacy.html"
+          ],
+          "review": "privacy-practice",
+          "mastery": "privacy"
         }
       ]
     }

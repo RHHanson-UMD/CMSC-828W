@@ -172,33 +172,33 @@
     },
     {
       "title": "Learning-based program synthesis",
-      "url": "topics/program-synthesis.html",
+      "url": "lessons/program-synthesis.html",
       "area": "Further topics",
-      "text": "Learning-based program synthesis · Summary · Sources · Generating programs from examples or descriptions with neural models, guided by execution."
+      "text": "Learning-based program synthesis · Overview · Key ideas · Specifications and search over a language · Execution-guided synthesis · Sampling at scale, filtering and pass@ k · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Robot policies from human data",
-      "url": "topics/robot-learning.html",
+      "url": "lessons/robot-learning.html",
       "area": "Further topics",
-      "text": "Robot policies from human data · Summary · Sources · Learning robot policies from play, from demonstrators of mixed skill, and from language."
+      "text": "Robot policies from human data · Overview · Key ideas · Behaviour cloning · Demonstrators of mixed skill · Learning from play · Latent actions for assistive control and language · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Graph neural networks",
-      "url": "topics/graph-neural-networks.html",
+      "url": "lessons/graph-neural-networks.html",
       "area": "Further topics",
-      "text": "Graph neural networks · Summary · Sources · Message passing on graphs, and the symmetries that make it the right architecture for relational data."
+      "text": "Graph neural networks · Overview · Key ideas · Graphs and permutation symmetry · Message passing · Depth and over-smoothing · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Federated learning",
-      "url": "topics/federated-learning.html",
+      "url": "lessons/federated-learning.html",
       "area": "Further topics",
-      "text": "Federated learning · Summary · Sources · Training one model across many devices that keep their data local, by averaging locally trained updates."
+      "text": "Federated learning · Overview · Key ideas · The federated objective · Federated averaging · Client drift · Communication cost · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Privacy in deep learning",
-      "url": "topics/privacy.html",
+      "url": "lessons/privacy.html",
       "area": "Further topics",
-      "text": "Privacy in deep learning · Summary · Sources · Differential privacy for training (DP-SGD): clipping, noise and the privacy accounting that bounds what a model reveals."
+      "text": "Privacy in deep learning · Overview · Key ideas · Differential privacy and the Gaussian mechanism · DP-SGD: per-example clipping and noise · Accounting and the privacy–utility trade-off · Interactive figure · Worked example · Sources · Further topics"
     },
     {
       "title": "Study guide",

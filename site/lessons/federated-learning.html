@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Federated learning | Learning Lab</title><meta name="description" content="Federated learning: the weighted global objective, federated averaging with local steps and a data-size-weighted average, client drift on non-identically distributed data, and communication cost, with FedAvg on two quadratic clients."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./federated-learning.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#setting">The federated objective</a><a href="#fedavg">Federated averaging</a><a href="#drift">Client drift</a><a href="#communication">Communication cost</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Federated learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">In federated learning, many devices or organizations train one shared model while each keeps its data where it is. A server sends out the current parameters, each client improves them on its own data, and the server combines what comes back. Communication is the scarce resource, so clients do several steps of local work per round. This page writes down the objective, the federated averaging algorithm and its data-size weights, and then shows the price of local work when clients' data differ: client drift. The figure runs federated averaging on two clients with different quadratic losses.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="setting"><h3>The federated objective</h3>
+<p>Client <i>k</i> = 1, …, <i>K</i> holds <i>n</i><sub><i>k</i></sub> examples, with <i>n</i> = Σ<sub><i>k</i></sub> <i>n</i><sub><i>k</i></sub> in total, and has the local objective <i>F</i><sub><i>k</i></sub>(<i>θ</i>) = (1/<i>n</i><sub><i>k</i></sub>) Σ<sub><i>i</i> on <i>k</i></sub> <i>L</i>(<b>x</b><sub><i>i</i></sub>, <i>y</i><sub><i>i</i></sub>; <i>θ</i>). Training on all the data pooled would minimize</p>
+<p class="eq"><i>F</i>(<i>θ</i>) = Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub> <i>F</i><sub><i>k</i></sub>(<i>θ</i>), &nbsp; <i>p</i><sub><i>k</i></sub> = <i>n</i><sub><i>k</i></sub>/<i>n</i>,</p>
+<p>the same average loss over every example. The setting differs from ordinary distributed training in ways that matter: each client's data reflect its own user, so they are <strong>not identically distributed</strong> across clients; clients hold very different amounts of data; there may be a great many clients, only some available at a time; and links are slow compared with local computation.</p>
+</section>
+<section id="fedavg"><h3>Federated averaging</h3>
+<p>The paper Communication-Efficient Learning of Deep Networks from Decentralized Data introduced <strong>federated averaging</strong> (FedAvg). Each round, a random subset of clients starts from the server's parameters, runs several epochs of minibatch SGD on its own data, and sends back its new parameters, which the server averages with weights proportional to the clients' data sizes.</p>
+<div class="pseudocode"><p>Federated averaging</p><ol>
+<li>Input: initial <i>θ</i>; client fraction <i>C</i>; local epochs <i>E</i>; minibatch size <i>B</i>; step size <i>η</i>.</li>
+<li>For each round <i>r</i> = 1, 2, …:
+<ol><li><i>S</i> ← a random set of max(1, ⌊<i>CK</i>⌋) clients.</li>
+<li>Each client <i>k</i> in <i>S</i>, in parallel: <i>θ</i><sub><i>k</i></sub> ← <i>θ</i>; for <i>E</i> epochs, for each minibatch <i>b</i> of size <i>B</i> of its data: <i>θ</i><sub><i>k</i></sub> ← <i>θ</i><sub><i>k</i></sub> − <i>η</i>∇<sub><i>θ</i></sub><i>L</i><sub><i>b</i></sub>(<i>θ</i><sub><i>k</i></sub>); send <i>θ</i><sub><i>k</i></sub>.</li>
+<li><i>θ</i> ← Σ<sub><i>k</i>∈<i>S</i></sub> (<i>n</i><sub><i>k</i></sub>/<i>n</i><sub><i>S</i></sub>) <i>θ</i><sub><i>k</i></sub>, where <i>n</i><sub><i>S</i></sub> = Σ<sub><i>k</i>∈<i>S</i></sub> <i>n</i><sub><i>k</i></sub>.</li></ol></li>
+<li>Return <i>θ</i>.</li></ol></div>
+<p>The data-size weights make each example count equally, as in <i>F</i>. If every client takes a single full-batch gradient step (<i>E</i> = 1, <i>B</i> = all its data), the round computes Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub>(<i>θ</i> − <i>η</i>∇<i>F</i><sub><i>k</i></sub>(<i>θ</i>)) = <i>θ</i> − <i>η</i>∇<i>F</i>(<i>θ</i>) (with all clients selected): exactly gradient descent on the pooled objective. The paper calls that baseline FedSGD. More local work makes each round do more, which is the point. The paper writes the parameters as <i>w</i>; this page keeps <i>θ</i>. Its <i>C</i>, <i>E</i> and <i>B</i> are used above, while in the figure <i>E</i> counts full-gradient local steps.</p>
+</section>
+<section id="drift"><h3>Client drift</h3>
+<p>With <i>E</i> &gt; 1 local steps, each client heads toward the minimizer of its own <i>F</i><sub><i>k</i></sub>, not of <i>F</i>. When the clients' data differ, the average of where they end up is not where a gradient step on <i>F</i> would go. This is <strong>client drift</strong>. Quadratic clients show it exactly. Let <i>F</i><sub><i>k</i></sub>(<i>θ</i>) = ½(<i>θ</i> − <b>c</b><sub><i>k</i></sub>)<sup>⊤</sup><i>A</i><sub><i>k</i></sub>(<i>θ</i> − <b>c</b><sub><i>k</i></sub>) with <i>A</i><sub><i>k</i></sub> positive definite and <i>B</i><sub><i>k</i></sub> = <i>I</i> − <i>ηA</i><sub><i>k</i></sub>. Then <i>E</i> local gradient steps give <b>c</b><sub><i>k</i></sub> + <i>B</i><sub><i>k</i></sub><sup><i>E</i></sup>(<i>θ</i> − <b>c</b><sub><i>k</i></sub>), and when <i>η</i> is small enough that each <i>B</i><sub><i>k</i></sub> is a contraction, FedAvg with all clients converges to the solution <i>θ</i><sub><i>E</i></sub> of</p>
+<p class="eq">(Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub>(<i>I</i> − <i>B</i><sub><i>k</i></sub><sup><i>E</i></sup>)) <i>θ</i><sub><i>E</i></sub> = Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub>(<i>I</i> − <i>B</i><sub><i>k</i></sub><sup><i>E</i></sup>) <b>c</b><sub><i>k</i></sub>.</p>
+<p>For <i>E</i> = 1 this is (Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub><i>A</i><sub><i>k</i></sub>)<i>θ</i> = Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub><i>A</i><sub><i>k</i></sub><b>c</b><sub><i>k</i></sub>, the condition ∇<i>F</i>(<i>θ</i>) = 0, so <i>θ</i><sub>1</sub> = <i>θ</i><sup>*</sup>. As <i>E</i> → ∞, <i>B</i><sub><i>k</i></sub><sup><i>E</i></sup> → 0 and <i>θ</i><sub><i>E</i></sub> → Σ<sub><i>k</i></sub> <i>p</i><sub><i>k</i></sub><b>c</b><sub><i>k</i></sub>, the weighted average of the clients' own optima, which ignores how sharply each client's loss curves. The two agree only in special cases, such as identical <i>A</i><sub><i>k</i></sub>. Smaller steps or fewer local steps reduce the bias at the cost of more rounds; other methods correct each client's update toward the global gradient.</p>
+</section>
+<section id="communication"><h3>Communication cost</h3>
+<p>Each round sends the model to every selected client and receives one model back from each, so its cost is roughly twice the model size times |<i>S</i>|, and the total is that times the number of rounds. Local computation is comparatively cheap, so the practical goal is to reach a target accuracy in fewer rounds. The paper reports that, on its benchmarks, adding local epochs and smaller local minibatches cut the number of rounds needed compared with FedSGD by large factors, including on data split across clients in a non-identically distributed way. The drift analysis above explains why this cannot continue indefinitely: past some point, more local work moves the method toward the wrong point.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Two clients with quadratic losses: client 1 (violet) has its optimum at (−1.5, 1) and curves sharply along <i>θ</i><sub>1</sub>; client 2 (orange) has its optimum at (1.5, −1) and curves sharply along <i>θ</i><sub>2</sub>. Ellipses are level sets of each loss. From (−2.5, −2.5), the figure runs 25 rounds of FedAvg with <i>η</i> = 0.2: thin lines are the clients' local steps, and the green line joins the server's averages. The star is the minimizer <i>θ</i><sup>*</sup> of <i>F</i>; the green ring is the point FedAvg converges to. With one local step the ring sits on the star. Raise the local steps and the ring slides toward the weighted average of the two client optima.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="fl-E">Local steps per round <i>E</i>: <output for="fl-E" id="fl-E-out">5</output><input id="fl-E" type="range" min="1" max="50" step="1" value="5"></label>
+<label for="fl-share">Client 1's share of the data <i>p</i><sub>1</sub>: <output for="fl-share" id="fl-share-out">0.50</output><input id="fl-share" type="range" min="0.1" max="0.9" step="0.05" value="0.5"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="fl-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--violet)">client 1: level sets, optimum (square), local steps</li><li style="--swatch:var(--warm)">client 2: level sets, optimum (square), local steps</li><li style="--swatch:var(--mint)">server iterates; ring: FedAvg limit</li><li style="--swatch:var(--ink)">star: minimizer of <i>F</i></li></ul>
+<figure><svg id="fl-plot" role="img" aria-labelledby="fl-plot-title"><title id="fl-plot-title">Level sets of two clients' quadratic losses, their local gradient steps in each round, the FedAvg iterates, the global minimizer and the FedAvg limit</title></svg>
+<figcaption>The distance between the star and the ring is the drift caused by local steps.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Weights <i>p</i><sub>1</sub>, <i>p</i><sub>2</sub></span><output id="fl-p">—</output></div>
+<div><span>Minimizer <i>θ</i><sup>*</sup> of <i>F</i></span><output id="fl-star">—</output></div>
+<div><span>FedAvg limit <i>θ</i><sub><i>E</i></sub></span><output id="fl-fixed">—</output></div>
+<div><span>Drift ‖<i>θ</i><sub><i>E</i></sub> − <i>θ</i><sup>*</sup>‖</span><output id="fl-drift">—</output></div>
+<div><span><i>F</i> − <i>F</i>(<i>θ</i><sup>*</sup>) after 25 rounds</span><output id="fl-gap">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Client 1 has 200 examples and loss <i>F</i><sub>1</sub>(<i>θ</i>) = 2<i>θ</i><sup>2</sup> (curvature 4, optimum 0). Client 2 has 600 examples and <i>F</i><sub>2</sub>(<i>θ</i>) = ½(<i>θ</i> − 4)<sup>2</sup> (curvature 1, optimum 4). Take <i>η</i> = 0.2 and start at <i>θ</i> = 0.</p>
+<ol>
+<li>Weights: <i>p</i><sub>1</sub> = 200/800 = 0.25 and <i>p</i><sub>2</sub> = 0.75. The minimizer of <i>F</i> solves 0.25 × 4 × <i>θ</i> + 0.75 × (<i>θ</i> − 4) = 0, so <i>θ</i><sup>*</sup> = 3/1.75 = 12/7 ≈ 1.7143.</li>
+<li>One local step: client 1 is already at its optimum and stays at 0; client 2 moves to 0 − 0.2 × (0 − 4) = 0.8. FedAvg gives 0.25 × 0 + 0.75 × 0.8 = 0.6. A gradient step on <i>F</i> gives the same: ∇<i>F</i>(0) = 0.75 × (−4) = −3, and 0 − 0.2 × (−3) = 0.6.</li>
+<li>Two local steps: client 2 goes on to 0.8 − 0.2 × (0.8 − 4) = 1.44, and FedAvg gives 0.75 × 1.44 = 1.08, further than a gradient step would go.</li>
+<li>Limits: here <i>B</i><sub>1</sub> = 1 − 0.2 × 4 = 0.2 and <i>B</i><sub>2</sub> = 0.8. For <i>E</i> = 2 the fixed-point equation weights the optima by 0.25(1 − 0.04) = 0.24 and 0.75(1 − 0.64) = 0.27, so <i>θ</i><sub>2</sub> = (0.27 × 4)/(0.24 + 0.27) ≈ 2.1176. As <i>E</i> grows the limit approaches 0.25 × 0 + 0.75 × 4 = 3, while <i>θ</i><sup>*</sup> stays at 1.7143.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1602.05629">Communication-Efficient Learning of Deep Networks from Decentralized Data (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="graph-neural-networks.html">Builds on: Graph neural networks</a><a rel="next" href="privacy.html">Next: Privacy in deep learning</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

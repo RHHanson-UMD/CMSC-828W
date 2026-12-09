@@ -29,7 +29,8 @@ test('Topics and study guide have identical planned area and topic order with th
  const catalog=files.get('index.html').split('<!-- lesson-catalog -->')[1],guide=files.get('study-guide.html').split('<!-- study-guide -->')[1];
  const ids=s=>[...s.matchAll(/data-topic="([^"]+)"/g)].map(m=>m[1]);const topics=planTopics(coursePlan),expected=topics.map(t=>t.id);assert.deepEqual(ids(catalog),expected);assert.deepEqual(ids(guide),expected);
  assert.deepEqual([...guide.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map(m=>m[1]),coursePlan.parts.map(p=>p.title));
- assert.ok(topics.some(t=>t.status==='outline'),'the starter plan shows an outline topic');
+ // Every topic is either a lesson or an outline; once the course is complete there are no outline topics left.
+ assert.ok(topics.every(t=>t.status==='lesson'||t.status==='outline'));
  for(const t of topics){
   const row=guide.match(new RegExp(`<li data-topic="${t.id}">([\\s\\S]*?)<\\/li>`))[1],labels=[...row.matchAll(/<a[^>]*>(.*?)<\/a>/g)].map(m=>m[1]);
   assert.ok(files.get('reference.html').includes(`id="${t.id}"`),t.id);
