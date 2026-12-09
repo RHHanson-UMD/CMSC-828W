@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Variational autoencoders | Learning Lab</title><meta name="description" content="Variational autoencoders: the evidence lower bound, the reparameterization trick, the closed-form Gaussian KL term, weighting that term, and discrete codes, with an interactive one-dimensional ELBO explorer."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./vaes.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#elbo">The evidence lower bound</a><a href="#reparameterization">The reparameterization trick and the Gaussian KL</a><a href="#beta-and-codes">Weighting the KL term, discrete codes and hierarchies</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Deep generative models</p><h1>Variational autoencoders</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A variational autoencoder is a latent-variable model trained by maximizing a lower bound on the log-likelihood of the data. A decoder network defines how data arise from a latent code; an encoder network proposes, for each data point, a distribution over the codes that could have produced it. This page derives the evidence lower bound, shows how the reparameterization trick lets gradients pass through the sampling step, computes the Gaussian KL term in closed form, and describes two variations: weighting the KL term, and replacing continuous codes by a discrete codebook.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="elbo"><h3>The evidence lower bound</h3>
+<p>The model draws a latent code <b>z</b> from a prior <i>p</i>(<b>z</b>), usually <i>N</i>(<b>0</b>, <i>I</i>), and then data <b>x</b> from a decoder <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>) whose parameters come from a network with weights <i>θ</i>. The evidence <i>p</i><sub><i>θ</i></sub>(<b>x</b>) = ∫ <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>) <i>p</i>(<b>z</b>) d<b>z</b> has no closed form when the decoder is a deep network, and neither does the posterior <i>p</i><sub><i>θ</i></sub>(<b>z</b> | <b>x</b>). An encoder network with weights <i>φ</i> outputs an approximate posterior <i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>). For any such <i>q</i>,</p>
+<p class="eq">log <i>p</i><sub><i>θ</i></sub>(<b>x</b>) = 𝔼<sub><i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>)</sub>[log <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>)] − KL(<i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) ‖ <i>p</i>(<b>z</b>)) + KL(<i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) ‖ <i>p</i><sub><i>θ</i></sub>(<b>z</b> | <b>x</b>)).</p>
+<p>To see this, write log <i>p</i><sub><i>θ</i></sub>(<b>x</b>) = log <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>) + log <i>p</i>(<b>z</b>) − log <i>p</i><sub><i>θ</i></sub>(<b>z</b> | <b>x</b>), which holds for every <b>z</b>; add and subtract log <i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) and average over <b>z</b> ∼ <i>q</i><sub><i>φ</i></sub>. The last KL divergence is at least 0 and is 0 only when <i>q</i> equals the true posterior, so the first two terms are a lower bound, the <strong>evidence lower bound</strong>:</p>
+<p class="eq">ELBO(<i>θ</i>, <i>φ</i>; <b>x</b>) = 𝔼<sub><i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>)</sub>[log <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>)] − KL(<i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) ‖ <i>p</i>(<b>z</b>)) ≤ log <i>p</i><sub><i>θ</i></sub>(<b>x</b>).</p>
+<p>The first term rewards codes that reconstruct <b>x</b>; the second keeps each <i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) close to the prior, so that codes drawn from the prior decode to plausible data. Training maximizes the average ELBO over the data in <i>θ</i> and <i>φ</i> together, that is, it minimizes the loss <i>L</i> = −ELBO. Raising the ELBO in <i>φ</i> shrinks the gap, the KL divergence to the true posterior; raising it in <i>θ</i> raises a bound on the likelihood. The textbook writes the bound as ℒ(<i>q</i>) and the decoder as <i>p</i><sub>model</sub>(<b>x</b> | <b>z</b>); the variational autoencoder source writes encoder and decoder parameters as <i>φ</i> and <i>θ</i>, as this page does.</p>
+</section>
+<section id="reparameterization"><h3>The reparameterization trick and the Gaussian KL</h3>
+<p>The usual encoder outputs a mean <b>μ</b> and standard deviations <b>σ</b> (in practice log <b>σ</b><sup>2</sup>, which may be any real number), with <i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) = <i>N</i>(<b>μ</b>, diag(<b>σ</b><sup>2</sup>)). The reconstruction term is an expectation over a distribution that depends on <i>φ</i>, so its gradient cannot be taken by sampling <b>z</b> and differentiating. The <strong>reparameterization trick</strong> moves the randomness into a fixed distribution:</p>
+<p class="eq"><b>z</b> = <b>μ</b> + <b>σ</b> ⊙ <b>ε</b>, &nbsp; <b>ε</b> ∼ <i>N</i>(<b>0</b>, <i>I</i>), &nbsp;&nbsp; so &nbsp; ∇<sub><i>φ</i></sub> 𝔼<sub><i>q</i><sub><i>φ</i></sub></sub>[<i>f</i>(<b>z</b>)] = 𝔼<sub><b>ε</b></sub>[∇<sub><i>φ</i></sub> <i>f</i>(<b>μ</b> + <b>σ</b> ⊙ <b>ε</b>)].</p>
+<p>Now <b>z</b> is a differentiable function of <b>μ</b> and <b>σ</b>, and back-propagation passes through it. A single draw of <b>ε</b> per data point gives an unbiased gradient estimate, usually with much lower variance than the score-function estimator 𝔼<sub><i>q</i></sub>[<i>f</i>(<b>z</b>) ∇<sub><i>φ</i></sub> log <i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>)], which needs no reparameterization but ignores how <i>f</i> changes with <b>z</b>.</p>
+<p>The KL term needs no sampling at all. For one coordinate, with <i>q</i> = <i>N</i>(<i>μ</i>, <i>σ</i><sup>2</sup>) and <i>p</i> = <i>N</i>(0, 1), 𝔼<sub><i>q</i></sub>[log <i>q</i>] = −½ ln(2π<i>σ</i><sup>2</sup>) − ½ and 𝔼<sub><i>q</i></sub>[log <i>p</i>] = −½ ln(2π) − ½(<i>μ</i><sup>2</sup> + <i>σ</i><sup>2</sup>), so</p>
+<p class="eq">KL(<i>N</i>(<i>μ</i>, <i>σ</i><sup>2</sup>) ‖ <i>N</i>(0, 1)) = ½(<i>μ</i><sup>2</sup> + <i>σ</i><sup>2</sup> − 1 − ln <i>σ</i><sup>2</sup>),</p>
+<p>and for a diagonal Gaussian the KL divergence is the sum of this over the coordinates. It is 0 exactly at <i>μ</i> = 0, <i>σ</i> = 1, and grows without bound as <i>σ</i> → 0: a code that is too certain is penalized.</p>
+<div class="pseudocode"><p>One training step of a variational autoencoder</p><ol>
+<li>Input: a minibatch <b>x</b><sup>(1)</sup>, …, <b>x</b><sup>(<i>m</i>)</sup>, encoder weights <i>φ</i>, decoder weights <i>θ</i>, step size <i>η</i>.</li>
+<li>For each <i>i</i>: the encoder gives <b>μ</b><sup>(<i>i</i>)</sup> and log (<b>σ</b><sup>(<i>i</i>)</sup>)<sup>2</sup>.</li>
+<li>Draw <b>ε</b><sup>(<i>i</i>)</sup> ∼ <i>N</i>(<b>0</b>, <i>I</i>) and set <b>z</b><sup>(<i>i</i>)</sup> = <b>μ</b><sup>(<i>i</i>)</sup> + <b>σ</b><sup>(<i>i</i>)</sup> ⊙ <b>ε</b><sup>(<i>i</i>)</sup>.</li>
+<li>The decoder gives <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b><sup>(<i>i</i>)</sup>); evaluate log <i>p</i><sub><i>θ</i></sub>(<b>x</b><sup>(<i>i</i>)</sup> | <b>z</b><sup>(<i>i</i>)</sup>).</li>
+<li>Compute KL<sup>(<i>i</i>)</sup> = ½ Σ<sub><i>j</i></sub> ((<i>μ</i><sub><i>j</i></sub><sup>(<i>i</i>)</sup>)<sup>2</sup> + (<i>σ</i><sub><i>j</i></sub><sup>(<i>i</i>)</sup>)<sup>2</sup> − 1 − ln (<i>σ</i><sub><i>j</i></sub><sup>(<i>i</i>)</sup>)<sup>2</sup>).</li>
+<li>Set <i>L</i> = −(1/<i>m</i>) Σ<sub><i>i</i></sub> (log <i>p</i><sub><i>θ</i></sub>(<b>x</b><sup>(<i>i</i>)</sup> | <b>z</b><sup>(<i>i</i>)</sup>) − KL<sup>(<i>i</i>)</sup>).</li>
+<li>Back-propagate through steps 6 to 2 and update <i>θ</i> ← <i>θ</i> − <i>η</i>∇<sub><i>θ</i></sub><i>L</i>, <i>φ</i> ← <i>φ</i> − <i>η</i>∇<sub><i>φ</i></sub><i>L</i> (or with any other optimizer).</li></ol></div>
+</section>
+<section id="beta-and-codes"><h3>Weighting the KL term, discrete codes and hierarchies</h3>
+<p>A <strong>β weight</strong> on the KL term gives the objective 𝔼<sub><i>q</i></sub>[log <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b>)] − <i>β</i> KL(<i>q</i><sub><i>φ</i></sub>(<b>z</b> | <b>x</b>) ‖ <i>p</i>(<b>z</b>)). For <i>β</i> ≥ 1 it is still a lower bound on log <i>p</i><sub><i>θ</i></sub>(<b>x</b>), since the subtracted KL term is non-negative; for <i>β</i> &lt; 1 it need not be. Larger <i>β</i> pulls each <i>q</i> toward the factorized prior and limits how much information the code carries about <b>x</b>, at a cost in reconstruction. The β-VAE source reports that a suitable <i>β</i> &gt; 1 makes individual latent coordinates track separate factors of variation in images, which it calls disentangling, and proposes a way to measure this.</p>
+<p>A <strong>vector-quantized</strong> autoencoder uses discrete codes instead. The encoder output <b>z</b><sub>e</sub>(<b>x</b>) is replaced by the nearest of <i>K</i> learned codebook vectors, <b>z</b><sub>q</sub> = <b>e</b><sub><i>k</i></sub> with <i>k</i> = argmin<sub><i>j</i></sub> ‖<b>z</b><sub>e</sub>(<b>x</b>) − <b>e</b><sub><i>j</i></sub>‖, and the decoder sees <b>z</b><sub>q</sub>. The nearest-neighbour step has no useful gradient, so training copies the decoder's gradient with respect to <b>z</b><sub>q</sub> onto <b>z</b><sub>e</sub> (a straight-through estimate). With sg[·] for stop-gradient, the loss is</p>
+<p class="eq"><i>L</i> = −log <i>p</i><sub><i>θ</i></sub>(<b>x</b> | <b>z</b><sub>q</sub>) + ‖sg[<b>z</b><sub>e</sub>(<b>x</b>)] − <b>e</b><sub><i>k</i></sub>‖<sup>2</sup> + <i>γ</i>‖<b>z</b><sub>e</sub>(<b>x</b>) − sg[<b>e</b><sub><i>k</i></sub>]‖<sup>2</sup>:</p>
+<p>the second term moves the codebook toward the encoder outputs, and the third, a commitment term, keeps the encoder near its chosen code. The source writes the commitment weight as <i>β</i>; this page uses <i>γ</i> to keep it apart from the KL weight above. With a uniform prior over codes, the KL term is a constant and drops out; to generate, a separate autoregressive model is then fitted to the codes of the training data and sampled. The VQ-VAE-2 source stacks code maps at more than one resolution, with such priors over each, to generate large images. A different route to better samples keeps continuous codes but makes the prior hierarchical, <i>p</i>(<b>z</b>) = Π<sub><i>l</i></sub> <i>p</i>(<b>z</b><sub><i>l</i></sub> | <b>z</b><sub>&lt;<i>l</i></sub>), with a matching hierarchy in the encoder; the NVAE source builds a deep hierarchy of this kind and reports that careful network design and normalization keep its training stable.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A one-dimensional model where every term is exact: prior <i>p</i>(<i>z</i>) = <i>N</i>(0, 1), decoder <i>p</i>(<i>x</i> | <i>z</i>) = <i>N</i>(<i>z</i>, 1), and an encoder output <i>q</i>(<i>z</i> | <i>x</i>) = <i>N</i>(<i>μ</i>, <i>σ</i><sup>2</sup>) that you set by hand. Then log <i>p</i>(<i>x</i>) = log <i>N</i>(<i>x</i>; 0, 2) and the true posterior is <i>N</i>(<i>x</i>/2, ½). The upper plot shows the three densities over <i>z</i>; the lower plot shows the ELBO as <i>σ</i> varies at the chosen <i>μ</i>, always below log <i>p</i>(<i>x</i>). The Monte Carlo readout averages 100 reparameterized draws <i>z</i> = <i>μ</i> + <i>σε</i>, with its standard error. The first button sets <i>μ</i> and <i>σ</i> to the maximizer of the β-weighted objective, <i>μ</i> = <i>x</i>/(1 + <i>β</i>) and <i>σ</i><sup>2</sup> = <i>β</i>/(1 + <i>β</i>), rounded to the slider steps; for <i>β</i> = 1 that is the posterior, and larger <i>β</i> pulls <i>q</i> toward the prior.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="vae-x">Observed <i>x</i>: <output for="vae-x" id="vae-x-out">1.5</output><input id="vae-x" type="range" min="-3" max="3" step="0.1" value="1.5"></label>
+<label for="vae-mu">Encoder mean <i>μ</i>: <output for="vae-mu" id="vae-mu-out">0</output><input id="vae-mu" type="range" min="-3" max="3" step="0.05" value="0"></label>
+<label for="vae-sigma">Encoder standard deviation <i>σ</i>: <output for="vae-sigma" id="vae-sigma-out">1</output><input id="vae-sigma" type="range" min="0.1" max="2" step="0.05" value="1"></label>
+<label for="vae-beta">KL weight <i>β</i>: <output for="vae-beta" id="vae-beta-out">1</output><input id="vae-beta" type="range" min="0.25" max="4" step="0.25" value="1"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="vae-fit">Maximize the β-weighted objective</button><button type="button" id="vae-draws">New draws</button><button type="button" id="vae-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">encoder <i>q</i>(<i>z</i> | <i>x</i>)</li><li style="--swatch:var(--violet)">true posterior <i>p</i>(<i>z</i> | <i>x</i>)</li><li style="--swatch:var(--muted);--style:dashed">prior <i>p</i>(<i>z</i>)</li></ul>
+<figure><svg id="vae-plot" role="img" aria-labelledby="vae-plot-title"><title id="vae-plot-title">Densities of the prior, the true posterior and the encoder over the latent code</title></svg>
+<figcaption>The ELBO equals log <i>p</i>(<i>x</i>) exactly when the encoder's curve lies on the posterior's.</figcaption></figure>
+<figure><svg id="vae-bound" role="img" aria-labelledby="vae-bound-title"><title id="vae-bound-title">The ELBO against the encoder standard deviation, below the log evidence</title></svg>
+<figcaption>Solid curve: the ELBO at the chosen <i>μ</i> for each <i>σ</i>; dot: the current <i>σ</i>; dashed line: log <i>p</i>(<i>x</i>).</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>KL(<i>q</i> ‖ <i>p</i>(<i>z</i>))</span><output id="vae-kl">—</output></div>
+<div><span>Reconstruction 𝔼<sub><i>q</i></sub>[log <i>p</i>(<i>x</i> | <i>z</i>)]</span><output id="vae-rec">—</output></div>
+<div><span>ELBO</span><output id="vae-elbo">—</output></div>
+<div><span>log <i>p</i>(<i>x</i>)</span><output id="vae-logp">—</output></div>
+<div><span>Gap KL(<i>q</i> ‖ <i>p</i>(<i>z</i> | <i>x</i>))</span><output id="vae-gap">—</output></div>
+<div><span>β-weighted objective</span><output id="vae-obj">—</output></div>
+<div><span>Monte Carlo ELBO, 100 draws</span><output id="vae-mc">—</output></div>
+<div><span>Draw seed</span><output id="vae-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>The figure's model, prior <i>N</i>(0, 1) and decoder <i>N</i>(<i>z</i>, 1).</p>
+<ol>
+<li>KL term for <i>μ</i> = 0.6, <i>σ</i> = 0.8: ½(0.36 + 0.64 − 1 − ln 0.64) = −½ ln 0.64 = −ln 0.8 ≈ 0.2231.</li>
+<li>Observe <i>x</i> = 2. The posterior is <i>N</i>(2/2, ½) = <i>N</i>(1, 0.5). Take <i>q</i> equal to it, <i>μ</i> = 1 and <i>σ</i><sup>2</sup> = 0.5.</li>
+<li>KL term: ½(1 + 0.5 − 1 − ln 0.5) = ½(0.5 + 0.6931) ≈ 0.5966.</li>
+<li>Reconstruction: 𝔼<sub><i>q</i></sub>[log <i>N</i>(2; <i>z</i>, 1)] = −½ ln(2π) − ½𝔼<sub><i>q</i></sub>[(2 − <i>z</i>)<sup>2</sup>] = −0.9189 − ½((2 − 1)<sup>2</sup> + 0.5) ≈ −1.6689.</li>
+<li>ELBO ≈ −1.6689 − 0.5966 = −2.2655. The evidence is log <i>N</i>(2; 0, 2) = −½ ln(4π) − 2<sup>2</sup>/4 ≈ −1.2655 − 1 = −2.2655. The bound is tight, as it must be when <i>q</i> is the posterior.</li>
+<li>Widen <i>q</i> to <i>N</i>(1, 1): the KL term becomes ½(1 + 1 − 1 − 0) = 0.5, the reconstruction −0.9189 − ½(1 + 1) = −1.9189, and the ELBO −2.4189. It has dropped by 0.1534, which is KL(<i>N</i>(1, 1) ‖ <i>N</i>(1, 0.5)) = ½(ln 0.5 + 1/0.5 − 1) = ½(1 − ln 2).</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 20.</li>
+<li><a href="https://arxiv.org/abs/1312.6114">Auto-Encoding Variational Bayes (arXiv)</a></li>
+<li><a href="https://openreview.net/forum?id=Sy2fzU9gl">β-VAE: Learning Basic Visual Concepts with a Constrained Variational Framework</a></li>
+<li><a href="https://arxiv.org/abs/1711.00937">Neural Discrete Representation Learning (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1906.00446">Generating Diverse High-Fidelity Images with VQ-VAE-2 (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2007.03898">NVAE: A Deep Hierarchical Variational Autoencoder (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="uncertainty-reliability.html">Builds on: Uncertainty and reliability</a><a rel="next" href="gans.html">Next: Generative adversarial networks</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

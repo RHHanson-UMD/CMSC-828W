@@ -164,6 +164,61 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "vae-elbo-explorer",
+      "page": "lessons/vaes.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/vaes-model.mjs (pure, seeded where random) drawn by site/lessons/vaes.js",
+      "illustrates": "A one-dimensional variational autoencoder with a Gaussian prior and decoder: the prior, the exact posterior and a chosen Gaussian encoder over the latent code, the ELBO against the encoder's standard deviation below the log evidence, and the KL, reconstruction, gap and seeded Monte Carlo ELBO.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "gan-optimal-discriminator",
+      "page": "lessons/gans.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/gans-model.mjs (pure, seeded where random) drawn by site/lessons/gans.js",
+      "illustrates": "A fixed Gaussian data density and a Gaussian generator density with chosen mean and standard deviation, the optimal discriminator between them, and the Jensen–Shannon divergence, the value C(G) and the 1-Wasserstein distance by numerical integration.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "affine-coupling-grid",
+      "page": "lessons/flows.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/flows-model.mjs (pure, seeded where random) drawn by site/lessons/flows.js",
+      "illustrates": "A square grid in the plane and its image under one affine coupling layer with chosen scale and shift amplitudes, with a probe point, its image, the layer's Jacobian there and the log-density under a standard normal base.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "diffusion-forward-noising",
+      "page": "lessons/diffusion.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/diffusion-model.mjs (pure, seeded where random) drawn by site/lessons/diffusion.js",
+      "illustrates": "A histogram of seeded two-mode one-dimensional data noised to a chosen step of a linear variance schedule, with the exact density of the noised data and the standard normal density.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "density-ratio-by-classification",
+      "page": "lessons/controllable-generation.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/controllable-generation-model.mjs (pure, seeded where random) drawn by site/lessons/controllable-generation.js",
+      "illustrates": "Two Gaussian densities with seeded samples, and the log density ratio estimated by a fitted logistic classifier, with and without the prior-ratio correction, against the true log ratio, with an importance-weighted estimate of the first density's mean.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

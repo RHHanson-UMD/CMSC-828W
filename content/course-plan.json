@@ -284,7 +284,12 @@
             "https://arxiv.org/abs/1906.00446",
             "https://arxiv.org/abs/2007.03898"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/vaes.html"
+          ],
+          "review": "vaes-practice",
+          "mastery": "vaes"
         },
         {
           "id": "gans",
@@ -302,7 +307,12 @@
             "https://arxiv.org/abs/1710.10793",
             "https://arxiv.org/abs/2010.05862"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/gans.html"
+          ],
+          "review": "gans-practice",
+          "mastery": "gans"
         },
         {
           "id": "flows",
@@ -318,7 +328,12 @@
             "https://arxiv.org/abs/1810.09136",
             "https://arxiv.org/abs/1911.08654"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/flows.html"
+          ],
+          "review": "flows-practice",
+          "mastery": "flows"
         },
         {
           "id": "diffusion",
@@ -327,9 +342,15 @@
           "sources": [
             "https://arxiv.org/abs/2106.05931",
             "https://arxiv.org/abs/2112.07804",
-            "https://arxiv.org/abs/2210.05475"
+            "https://arxiv.org/abs/2210.05475",
+            "https://arxiv.org/abs/2006.11239"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/diffusion.html"
+          ],
+          "review": "diffusion-practice",
+          "mastery": "diffusion"
         },
         {
           "id": "controllable-generation",
@@ -341,7 +362,12 @@
             "https://arxiv.org/abs/1910.12008",
             "https://arxiv.org/abs/1912.05537"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/controllable-generation.html"
+          ],
+          "review": "controllable-generation-practice",
+          "mastery": "controllable-generation"
         }
       ]
     },

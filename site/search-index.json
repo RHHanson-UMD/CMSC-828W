@@ -88,33 +88,33 @@
     },
     {
       "title": "Variational autoencoders",
-      "url": "topics/vaes.html",
+      "url": "lessons/vaes.html",
       "area": "Deep generative models",
-      "text": "Variational autoencoders · Summary · Sources · The evidence lower bound, the reparameterization trick, and discrete and hierarchical variants."
+      "text": "Variational autoencoders · Overview · Key ideas · The evidence lower bound · The reparameterization trick and the Gaussian KL · Weighting the KL term, discrete codes and hierarchies · Interactive figure · Worked example · Sources · Deep generative models"
     },
     {
       "title": "Generative adversarial networks",
-      "url": "topics/gans.html",
+      "url": "lessons/gans.html",
       "area": "Deep generative models",
-      "text": "Generative adversarial networks · Summary · Sources · The two-player training game, Wasserstein and spectrally normalized variants, and what the linear-Gaussian case shows about them."
+      "text": "Generative adversarial networks · Overview · Key ideas · The minimax game · The optimal discriminator and the Jensen–Shannon divergence · The Wasserstein distance and Lipschitz constraints · Interactive figure · Worked example · Sources · Deep generative models"
     },
     {
       "title": "Flow-based models",
-      "url": "topics/flows.html",
+      "url": "lessons/flows.html",
       "area": "Deep generative models",
-      "text": "Flow-based models · Summary · Sources · Invertible networks with tractable Jacobians give exact likelihoods; coupling layers, and what those likelihoods miss on out-of-distribution data."
+      "text": "Flow-based models · Overview · Key ideas · Change of variables · Affine coupling layers · When likelihoods fail on unfamiliar data · Interactive figure · Worked example · Sources · Deep generative models"
     },
     {
       "title": "Diffusion models",
-      "url": "topics/diffusion.html",
+      "url": "lessons/diffusion.html",
       "area": "Deep generative models",
-      "text": "Diffusion models · Summary · Sources · Generating data by learning to reverse a gradual noising process; score-based and latent-space formulations and faster samplers."
+      "text": "Diffusion models · Overview · Key ideas · The forward process · Learning to reverse: noise prediction and sampling · The score view · Latent diffusion and faster samplers · Interactive figure · Worked example · Sources · Deep generative models"
     },
     {
       "title": "Density ratios and controllable generation",
-      "url": "topics/controllable-generation.html",
+      "url": "lessons/controllable-generation.html",
       "area": "Deep generative models",
-      "text": "Density ratios and controllable generation · Summary · Sources · Estimating density ratios by classification, and using them to steer and de-bias generative models."
+      "text": "Density ratios and controllable generation · Overview · Key ideas · Density ratios by classification · When the distributions are far apart · Importance weighting and controllable generation · Interactive figure · Worked example · Sources · Deep generative models"
     },
     {
       "title": "Min-max optimization and equilibria",
@@ -228,7 +228,7 @@
       "title": "Resources",
       "url": "resources.html",
       "area": "Study tools",
-      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sp"
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Density ratios and controllable generation · Diffusion models · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Flow-based models · Generative a"
     }
   ]
 }

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Generative adversarial networks | Learning Lab</title><meta name="description" content="Generative adversarial networks: the minimax game, the optimal discriminator and its link to the Jensen–Shannon divergence, the Wasserstein distance and Lipschitz constraints such as spectral normalization, with an interactive figure of the optimal discriminator for two densities."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./gans.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#minimax">The minimax game</a><a href="#optimal-discriminator">The optimal discriminator and the Jensen–Shannon divergence</a><a href="#wasserstein">The Wasserstein distance and Lipschitz constraints</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Deep generative models</p><h1>Generative adversarial networks</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A generative adversarial network trains a generator, which turns random noise into samples, against a discriminator, which tries to tell generated samples from real ones. No likelihood is ever computed. This page writes the training game, derives the best discriminator for a fixed generator and the divergence the game then minimizes, and explains why the Wasserstein distance and Lipschitz constraints such as spectral normalization were introduced.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="minimax"><h3>The minimax game</h3>
+<p>A generator <i>G</i>(<b>z</b>; <i>θ</i><sup>(g)</sup>) maps noise <b>z</b> ∼ <i>p</i>(<b>z</b>) to a sample; the distribution of <i>G</i>(<b>z</b>) is <i>p</i><sub>g</sub>. A discriminator <i>D</i>(<b>x</b>; <i>θ</i><sup>(d)</sup>) ∈ (0, 1) estimates the probability that <b>x</b> came from the data distribution <i>p</i><sub>data</sub> rather than from <i>G</i>. The two play a zero-sum game with value</p>
+<p class="eq">min<sub><i>G</i></sub> max<sub><i>D</i></sub> <i>V</i>(<i>D</i>, <i>G</i>) = 𝔼<sub><b>x</b> ∼ <i>p</i><sub>data</sub></sub>[log <i>D</i>(<b>x</b>)] + 𝔼<sub><b>z</b> ∼ <i>p</i>(<b>z</b>)</sub>[log(1 − <i>D</i>(<i>G</i>(<b>z</b>)))].</p>
+<p>The discriminator maximizes the log-likelihood of a binary classifier that labels data 1 and samples 0; the generator minimizes it. The textbook states the same game as a payoff <i>v</i>(<i>θ</i><sup>(g)</sup>, <i>θ</i><sup>(d)</sup>) to the discriminator.</p>
+<div class="pseudocode"><p>Alternating training of a GAN</p><ol>
+<li>Input: generator and discriminator weights <i>θ</i><sup>(g)</sup>, <i>θ</i><sup>(d)</sup>; step size <i>η</i>; discriminator steps <i>k</i> per round; minibatch size <i>m</i>.</li>
+<li>Repeat until done:
+<ol><li>Do <i>k</i> times: draw <i>m</i> data points <b>x</b><sup>(<i>i</i>)</sup> and <i>m</i> noise vectors <b>z</b><sup>(<i>i</i>)</sup>; take a gradient ascent step on (1/<i>m</i>) Σ<sub><i>i</i></sub> [log <i>D</i>(<b>x</b><sup>(<i>i</i>)</sup>) + log(1 − <i>D</i>(<i>G</i>(<b>z</b><sup>(<i>i</i>)</sup>)))] in <i>θ</i><sup>(d)</sup>.</li>
+<li>Draw <i>m</i> fresh noise vectors; take a gradient descent step in <i>θ</i><sup>(g)</sup> on the generator loss <i>L</i><sub>G</sub> = −(1/<i>m</i>) Σ<sub><i>i</i></sub> log <i>D</i>(<i>G</i>(<b>z</b><sup>(<i>i</i>)</sup>)).</li></ol></li></ol></div>
+<p>Step 2b uses the <strong>non-saturating</strong> generator loss rather than minimizing log(1 − <i>D</i>(<i>G</i>(<b>z</b>))). Early in training the discriminator rejects samples confidently, <i>D</i>(<i>G</i>(<b>z</b>)) ≈ 0, where log(1 − <i>D</i>) is flat and gives the generator almost no gradient; −log <i>D</i> is steep there. Both losses have the same fixed point.</p>
+</section>
+<section id="optimal-discriminator"><h3>The optimal discriminator and the Jensen–Shannon divergence</h3>
+<p>Fix <i>G</i> and write <i>V</i> as one integral over <b>x</b>: <i>V</i>(<i>D</i>, <i>G</i>) = ∫ [<i>p</i><sub>data</sub>(<b>x</b>) log <i>D</i>(<b>x</b>) + <i>p</i><sub>g</sub>(<b>x</b>) log(1 − <i>D</i>(<b>x</b>))] d<b>x</b>. With no constraint on <i>D</i>, maximize the integrand at each <b>x</b> separately. For <i>a</i>, <i>b</i> ≥ 0, not both 0, the function <i>y</i> ↦ <i>a</i> log <i>y</i> + <i>b</i> log(1 − <i>y</i>) on (0, 1) has derivative <i>a</i>/<i>y</i> − <i>b</i>/(1 − <i>y</i>), which is zero at <i>y</i> = <i>a</i>/(<i>a</i> + <i>b</i>), and it is concave, so that is its maximum. Hence</p>
+<p class="eq"><i>D</i><sup>*</sup>(<b>x</b>) = <i>p</i><sub>data</sub>(<b>x</b>) / (<i>p</i><sub>data</sub>(<b>x</b>) + <i>p</i><sub>g</sub>(<b>x</b>)).</p>
+<p>Substituting, and writing <i>M</i> = ½(<i>p</i><sub>data</sub> + <i>p</i><sub>g</sub>),</p>
+<p class="eq"><i>C</i>(<i>G</i>) = max<sub><i>D</i></sub> <i>V</i>(<i>D</i>, <i>G</i>) = 𝔼<sub><i>p</i><sub>data</sub></sub>[log (<i>p</i><sub>data</sub>/(2<i>M</i>))] + 𝔼<sub><i>p</i><sub>g</sub></sub>[log (<i>p</i><sub>g</sub>/(2<i>M</i>))] = −log 4 + KL(<i>p</i><sub>data</sub> ‖ <i>M</i>) + KL(<i>p</i><sub>g</sub> ‖ <i>M</i>) = −log 4 + 2·JSD(<i>p</i><sub>data</sub> ‖ <i>p</i><sub>g</sub>),</p>
+<p>where JSD(<i>p</i> ‖ <i>q</i>) = ½KL(<i>p</i> ‖ <i>M</i>) + ½KL(<i>q</i> ‖ <i>M</i>) is the Jensen–Shannon divergence. It is at least 0, with equality only when <i>p</i><sub>g</sub> = <i>p</i><sub>data</sub>, so the generator's global optimum is to reproduce the data, where <i>D</i><sup>*</sup> = ½ everywhere and <i>C</i> = −log 4. With natural logarithms the JSD is at most ln 2, reached when the two densities do not overlap. The argument optimizes over densities, not network weights, and assumes the discriminator is optimal at every step, which training only approximates.</p>
+</section>
+<section id="wasserstein"><h3>The Wasserstein distance and Lipschitz constraints</h3>
+<p>Real images lie near low-dimensional sets, and early in training <i>p</i><sub>g</sub> and <i>p</i><sub>data</sub> may barely overlap. Then the JSD sits at ln 2 whatever the generator does, and a near-optimal discriminator gives the generator little useful gradient. The 1-Wasserstein distance keeps measuring how far apart the distributions are:</p>
+<p class="eq"><i>W</i><sub>1</sub>(<i>p</i>, <i>q</i>) = inf<sub><i>π</i> ∈ Π(<i>p</i>, <i>q</i>)</sub> 𝔼<sub>(<b>x</b>, <b>y</b>) ∼ <i>π</i></sub> ‖<b>x</b> − <b>y</b>‖ = sup<sub>‖<i>f</i>‖<sub>L</sub> ≤ 1</sub> (𝔼<sub><i>p</i></sub>[<i>f</i>(<b>x</b>)] − 𝔼<sub><i>q</i></sub>[<i>f</i>(<b>x</b>)]),</p>
+<p>where Π(<i>p</i>, <i>q</i>) is the set of joint distributions with marginals <i>p</i> and <i>q</i>, and the second form (Kantorovich–Rubinstein duality) takes the supremum over 1-Lipschitz functions. Moving a point mass by a distance <i>d</i> costs exactly <i>d</i>, so <i>W</i><sub>1</sub> shrinks smoothly as the generator moves toward the data. The Wasserstein GAN source trains a critic <i>f</i> (no sigmoid) to approximate the supremum and keeps it roughly Lipschitz by clipping its weights to a small box.</p>
+<p><strong>Spectral normalization</strong> enforces the Lipschitz bound layer by layer instead. A linear layer <b>h</b> ↦ <i>W</i><b>h</b> has Lipschitz constant <i>σ</i><sub>max</sub>(<i>W</i>), its largest singular value; the usual activations, such as ReLU, are 1-Lipschitz; and Lipschitz constants multiply under composition. Using <i>W</i>/<i>σ</i><sub>max</sub>(<i>W</i>) in every layer bounds the whole discriminator's constant by 1. The source estimates <i>σ</i><sub>max</sub> with one step of power iteration per training step, reusing the vector from the previous step, which makes the cost small. Three further sources: the large-scale GAN source reports that much larger batches and models, with spectral normalization in both networks, improve image quality, and that sampling <b>z</b> from a truncated prior trades variety for fidelity. The linear-quadratic-Gaussian source studies a linear generator, Gaussian data and a quadratic transport cost, shows that in that setting a suitably constrained discriminator makes the population-optimal generator agree with principal component analysis, and argues that the discriminator class must be matched to the loss. The robust optimal transport source relaxes the marginal constraints of the transport problem so that a small fraction of outlying mass can be ignored, and applies the resulting distance to generative modeling with outliers in the data and to domain adaptation.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>The data density is <i>p</i><sub>data</sub> = <i>N</i>(1, 1) and the generator's is <i>p</i><sub>g</sub> = <i>N</i>(<i>m</i>, <i>s</i><sup>2</sup>), with <i>m</i> and <i>s</i> set by the sliders. The lower plot is the optimal discriminator <i>D</i><sup>*</sup>(<i>x</i>) for this generator. The readouts give the JSD and <i>C</i>(<i>G</i>), computed by numerical integration, and <i>W</i><sub>1</sub>. Move the generator far from the data: the JSD stops growing near ln 2 ≈ 0.693, while <i>W</i><sub>1</sub> keeps growing with the distance.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="gan-m">Generator mean <i>m</i>: <output for="gan-m" id="gan-m-out">−1</output><input id="gan-m" type="range" min="-3" max="5" step="0.1" value="-1"></label>
+<label for="gan-s">Generator standard deviation <i>s</i>: <output for="gan-s" id="gan-s-out">0.6</output><input id="gan-s" type="range" min="0.3" max="2" step="0.05" value="0.6"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="gan-match">Match the data</button><button type="button" id="gan-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)"><i>p</i><sub>data</sub></li><li style="--swatch:var(--warm)"><i>p</i><sub>g</sub></li><li style="--swatch:var(--violet)"><i>D</i><sup>*</sup>(<i>x</i>)</li><li style="--swatch:var(--muted);--style:dashed"><i>D</i> = ½</li></ul>
+<figure><svg id="gan-dens" role="img" aria-labelledby="gan-dens-title"><title id="gan-dens-title">The data density and the generator density</title></svg>
+<figcaption>The two densities. Where only one of them has mass, the discriminator can be certain.</figcaption></figure>
+<figure><svg id="gan-d" role="img" aria-labelledby="gan-d-title"><title id="gan-d-title">The optimal discriminator for the current generator</title></svg>
+<figcaption><i>D</i><sup>*</sup>(<i>x</i>) = <i>p</i><sub>data</sub>(<i>x</i>)/(<i>p</i><sub>data</sub>(<i>x</i>) + <i>p</i><sub>g</sub>(<i>x</i>)). It is ½ where the densities are equal, and flat at ½ when the generator matches the data.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>JSD(<i>p</i><sub>data</sub> ‖ <i>p</i><sub>g</sub>), nats</span><output id="gan-jsd">—</output></div>
+<div><span>JSD as a share of ln 2</span><output id="gan-share">—</output></div>
+<div><span><i>C</i>(<i>G</i>) = −log 4 + 2·JSD</span><output id="gan-c">—</output></div>
+<div><span>Wasserstein distance <i>W</i><sub>1</sub></span><output id="gan-w1">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<ol>
+<li>At a point where <i>p</i><sub>data</sub>(<b>x</b>) = 0.2 and <i>p</i><sub>g</sub>(<b>x</b>) = 0.6, the best discriminator says <i>D</i><sup>*</sup>(<b>x</b>) = 0.2/(0.2 + 0.6) = 0.25: generated points are three times as dense there as real ones.</li>
+<li>Take three points, with <i>p</i><sub>data</sub> = (½, ½, 0) and <i>p</i><sub>g</sub> = (0, ½, ½). Then <i>D</i><sup>*</sup> = (1, ½, 0) on the three points.</li>
+<li>The value at <i>D</i><sup>*</sup> is <i>V</i> = ½ log 1 + ½ log ½ + ½ log(1 − ½) + ½ log(1 − 0) = −ln 2 ≈ −0.6931. Terms where a probability is 0 contribute nothing.</li>
+<li>Check with the divergence: <i>M</i> = (¼, ½, ¼), KL(<i>p</i><sub>data</sub> ‖ <i>M</i>) = ½ ln 2 + ½ ln 1 = ½ ln 2, and by symmetry KL(<i>p</i><sub>g</sub> ‖ <i>M</i>) = ½ ln 2, so JSD = ½ ln 2. Then −log 4 + 2 · ½ ln 2 = −2 ln 2 + ln 2 = −ln 2, as in step 3.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 20.</li>
+<li><a href="https://arxiv.org/abs/1406.2661">Generative Adversarial Nets (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1701.07875">Wasserstein GAN (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1802.05957">Spectral Normalization for Generative Adversarial Networks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1809.11096">Large Scale GAN Training for High Fidelity Natural Image Synthesis (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1710.10793">Understanding GANs in the LQG Setting (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2010.05862">Robust Optimal Transport with Applications in Generative Modeling and Domain Adaptation (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="vaes.html">Builds on: Variational autoencoders</a><a rel="next" href="flows.html">Next: Flow-based models</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
