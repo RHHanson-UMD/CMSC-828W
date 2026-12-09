@@ -1,0 +1,34 @@
+{
+  "textbooks": [],
+  "parts": [
+    {
+      "id": "foundations",
+      "title": "Foundations",
+      "topics": [
+        {
+          "id": "equally-likely-outcomes",
+          "title": "Equally likely outcomes",
+          "summary": "When every outcome of a finite sample space is equally likely, the probability of an event is the share of outcomes it contains.",
+          "sources": ["https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology"],
+          "status": "lesson",
+          "pages": ["practice.html"]
+        },
+        {
+          "id": "mixed-review",
+          "title": "Mixed review",
+          "summary": "Short original questions that combine earlier ideas, each with a hint and an independent check.",
+          "sources": ["https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology"],
+          "status": "lesson",
+          "pages": ["review.html"]
+        },
+        {
+          "id": "complementary-events",
+          "title": "Complementary events",
+          "summary": "The complement of an event holds every outcome the event leaves out. An event and its complement together cover the sample space, so their probabilities add to one, and counting the complement first can shorten a calculation.",
+          "sources": ["https://openstax.org/books/introductory-statistics-2e/pages/3-1-terminology"],
+          "status": "outline"
+        }
+      ]
+    }
+  ]
+}

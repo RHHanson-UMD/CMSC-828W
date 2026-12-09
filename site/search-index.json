@@ -1,0 +1,234 @@
+{
+  "course": "CMSC 828W",
+  "base": "/CMSC-828W/",
+  "entries": [
+    {
+      "title": "Risk minimization and basic architectures",
+      "url": "topics/erm-architectures.html",
+      "area": "Foundations",
+      "text": "Risk minimization and basic architectures · Summary · Sources · Learning as empirical risk minimization, and the standard network families it is applied to: multilayer perceptrons, convolutional networks and residual networks."
+    },
+    {
+      "title": "Optimization for deep networks",
+      "url": "topics/dl-optimization.html",
+      "area": "Foundations",
+      "text": "Optimization for deep networks · Summary · Sources · Stochastic gradient descent and its momentum and adaptive variants (Adam), what each changes in the update, and why they behave differently on deep networks."
+    },
+    {
+      "title": "Training recipes and efficiency",
+      "url": "topics/efficient-training.html",
+      "area": "Foundations",
+      "text": "Training recipes and efficiency · Summary · Sources · How training choices (schedules, augmentation, regularization) change accuracy and cost, and how to compare recipes fairly."
+    },
+    {
+      "title": "Generalization and interpolation",
+      "url": "topics/generalization-interpolation.html",
+      "area": "Foundations",
+      "text": "Generalization and interpolation · Summary · Sources · Why heavily over-parameterized networks that fit the training data exactly can still generalize: interpolation, benign overfitting and double descent."
+    },
+    {
+      "title": "Neural tangent kernels and lazy training",
+      "url": "topics/neural-tangent-kernel.html",
+      "area": "Foundations",
+      "text": "Neural tangent kernels and lazy training · Summary · Sources · In the infinite-width limit, gradient descent on a network acts like kernel regression with a fixed kernel; when that \"lazy\" picture holds and what it explains."
+    },
+    {
+      "title": "Networks at infinite depth and width",
+      "url": "topics/infinite-depth-width.html",
+      "area": "Foundations",
+      "text": "Networks at infinite depth and width · Summary · Sources · What happens at initialization when depth and width grow together, and how a stochastic-differential-equation limit describes the covariance of the network's outputs."
+    },
+    {
+      "title": "Feature learning beyond the lazy regime",
+      "url": "topics/feature-learning.html",
+      "area": "Foundations",
+      "text": "Feature learning beyond the lazy regime · Summary · Sources · Where the kernel picture breaks down: small initialization and gradient descent that learns features, with an application to inverse problems such as accelerated MRI."
+    },
+    {
+      "title": "Lottery tickets and sparse subnetworks",
+      "url": "topics/lottery-tickets.html",
+      "area": "Foundations",
+      "text": "Lottery tickets and sparse subnetworks · Summary · Sources · Dense networks contain sparse subnetworks that train to the same accuracy from their original initialization; how they are found by iterative pruning."
+    },
+    {
+      "title": "Adversarial attacks and defenses",
+      "url": "topics/adversarial-robustness.html",
+      "area": "Robustness",
+      "text": "Adversarial attacks and defenses · Summary · Sources · Small input perturbations that change a network's output, how attacks are built, and why many defenses only hide the gradient."
+    },
+    {
+      "title": "Provable defenses",
+      "url": "topics/certified-defenses.html",
+      "area": "Robustness",
+      "text": "Provable defenses · Summary · Sources · Certified robustness, where a guarantee holds for every perturbation in a set: randomized and deterministic smoothing, for ℓp and non-ℓp threat models."
+    },
+    {
+      "title": "Poisoning and backdoor attacks",
+      "url": "topics/poisoning.html",
+      "area": "Robustness",
+      "text": "Poisoning and backdoor attacks · Summary · Sources · Attacks that corrupt the training data instead of the test input, and defenses that certify how many poisoned samples a prediction can withstand."
+    },
+    {
+      "title": "Domain adaptation",
+      "url": "topics/domain-adaptation.html",
+      "area": "Beyond i.i.d. data",
+      "text": "Domain adaptation · Summary · Sources · Training on a labelled source distribution and testing on a different target: the source-plus-divergence bound and adversarial feature alignment."
+    },
+    {
+      "title": "Out-of-distribution generalization",
+      "url": "topics/ood-generalization.html",
+      "area": "Beyond i.i.d. data",
+      "text": "Out-of-distribution generalization · Summary · Sources · Measuring how models fail under distribution shift, and why carefully tuned baselines are hard to beat."
+    },
+    {
+      "title": "Uncertainty and reliability",
+      "url": "topics/uncertainty-reliability.html",
+      "area": "Beyond i.i.d. data",
+      "text": "Uncertainty and reliability · Summary · Sources · Calibrated uncertainty and out-of-distribution detection from ensembles, distance-aware single models and large pretrained models."
+    },
+    {
+      "title": "Variational autoencoders",
+      "url": "topics/vaes.html",
+      "area": "Deep generative models",
+      "text": "Variational autoencoders · Summary · Sources · The evidence lower bound, the reparameterization trick, and discrete and hierarchical variants."
+    },
+    {
+      "title": "Generative adversarial networks",
+      "url": "topics/gans.html",
+      "area": "Deep generative models",
+      "text": "Generative adversarial networks · Summary · Sources · The two-player training game, Wasserstein and spectrally normalized variants, and what the linear-Gaussian case shows about them."
+    },
+    {
+      "title": "Flow-based models",
+      "url": "topics/flows.html",
+      "area": "Deep generative models",
+      "text": "Flow-based models · Summary · Sources · Invertible networks with tractable Jacobians give exact likelihoods; coupling layers, and what those likelihoods miss on out-of-distribution data."
+    },
+    {
+      "title": "Diffusion models",
+      "url": "topics/diffusion.html",
+      "area": "Deep generative models",
+      "text": "Diffusion models · Summary · Sources · Generating data by learning to reverse a gradual noising process; score-based and latent-space formulations and faster samplers."
+    },
+    {
+      "title": "Density ratios and controllable generation",
+      "url": "topics/controllable-generation.html",
+      "area": "Deep generative models",
+      "text": "Density ratios and controllable generation · Summary · Sources · Estimating density ratios by classification, and using them to steer and de-bias generative models."
+    },
+    {
+      "title": "Min-max optimization and equilibria",
+      "url": "topics/min-max-optimization.html",
+      "area": "Optimization games",
+      "text": "Min-max optimization and equilibria · Summary · Sources · Training problems that are games rather than minimizations, and why finding even a local equilibrium can be computationally hard."
+    },
+    {
+      "title": "Contrastive and self-supervised learning",
+      "url": "topics/self-supervised.html",
+      "area": "Representation learning",
+      "text": "Contrastive and self-supervised learning · Summary · Sources · Learning representations without labels by matching augmented views, with or without negative pairs."
+    },
+    {
+      "title": "Multi-task representation learning",
+      "url": "topics/multitask-representation.html",
+      "area": "Representation learning",
+      "text": "Multi-task representation learning · Summary · Sources · When a representation shared across source tasks provably helps a new task with few samples, and how to choose source tasks actively."
+    },
+    {
+      "title": "Meta-learning",
+      "url": "topics/meta-learning.html",
+      "area": "Representation learning",
+      "text": "Meta-learning · Summary · Sources · Learning to adapt quickly from few examples: gradient-based (MAML and first-order variants) and metric-based (prototypical networks) methods."
+    },
+    {
+      "title": "Bayesian deep learning",
+      "url": "topics/bayesian-dl.html",
+      "area": "Further topics",
+      "text": "Bayesian deep learning · Summary · Sources · Marginalizing over weights instead of picking one, the marginal likelihood for model selection, and when Bayesian averaging helps or hurts."
+    },
+    {
+      "title": "LSTMs and transformers",
+      "url": "topics/sequence-models.html",
+      "area": "Further topics",
+      "text": "LSTMs and transformers · Summary · Sources · Recurrent networks with gated memory, and attention-only transformers that replaced them."
+    },
+    {
+      "title": "Deep reinforcement learning",
+      "url": "topics/deep-rl.html",
+      "area": "Further topics",
+      "text": "Deep reinforcement learning · Summary · Sources · Learning policies and value functions with deep networks from reward alone."
+    },
+    {
+      "title": "Interpretation and influence functions",
+      "url": "topics/explainability.html",
+      "area": "Further topics",
+      "text": "Interpretation and influence functions · Summary · Sources · Explaining a model's prediction by attributing it to input features or to the training points that most influenced it."
+    },
+    {
+      "title": "Fairness in consequential decisions",
+      "url": "topics/fairness.html",
+      "area": "Further topics",
+      "text": "Fairness in consequential decisions · Summary · Sources · Evaluating risk assessments with counterfactual outcomes, and predicting when some confounders are unavailable at run time."
+    },
+    {
+      "title": "Learning-based program synthesis",
+      "url": "topics/program-synthesis.html",
+      "area": "Further topics",
+      "text": "Learning-based program synthesis · Summary · Sources · Generating programs from examples or descriptions with neural models, guided by execution."
+    },
+    {
+      "title": "Robot policies from human data",
+      "url": "topics/robot-learning.html",
+      "area": "Further topics",
+      "text": "Robot policies from human data · Summary · Sources · Learning robot policies from play, from demonstrators of mixed skill, and from language."
+    },
+    {
+      "title": "Graph neural networks",
+      "url": "topics/graph-neural-networks.html",
+      "area": "Further topics",
+      "text": "Graph neural networks · Summary · Sources · Message passing on graphs, and the symmetries that make it the right architecture for relational data."
+    },
+    {
+      "title": "Federated learning",
+      "url": "topics/federated-learning.html",
+      "area": "Further topics",
+      "text": "Federated learning · Summary · Sources · Training one model across many devices that keep their data local, by averaging locally trained updates."
+    },
+    {
+      "title": "Privacy in deep learning",
+      "url": "topics/privacy.html",
+      "area": "Further topics",
+      "text": "Privacy in deep learning · Summary · Sources · Differential privacy for training (DP-SGD): clipping, noise and the privacy accounting that bounds what a model reveals."
+    },
+    {
+      "title": "Study guide",
+      "url": "study-guide.html",
+      "area": "Study tools",
+      "text": "Study guide · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Robustness · Adversarial attacks and defenses · Provable defe"
+    },
+    {
+      "title": "Mixed review",
+      "url": "review.html",
+      "area": "Study tools",
+      "text": "Mixed review · Practice by topic · Reference sheet · Mastery checks · Each lesson adds short original questions here, each with a hint and an independent check. Outline topics have none."
+    },
+    {
+      "title": "Reference sheet",
+      "url": "reference.html",
+      "area": "Study tools",
+      "text": "Reference sheet · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Robustness · Adversarial attacks and defenses · Provable "
+    },
+    {
+      "title": "Mastery checks",
+      "url": "mastery.html",
+      "area": "Study tools",
+      "text": "Mastery checks · Explain · Check · Progress · Track the ideas you can explain and check independently. Progress stays on this device."
+    },
+    {
+      "title": "Resources",
+      "url": "resources.html",
+      "area": "Study tools",
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Reference sheet · Adversarial attacks and defenses · Bayesian deep learning · Provable defenses · Density ratios and controllable generation · Deep reinforcement learning · Diffusion models · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · I"
+    }
+  ]
+}

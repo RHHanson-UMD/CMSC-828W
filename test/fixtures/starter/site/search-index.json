@@ -1,0 +1,48 @@
+{
+  "course": "Course",
+  "base": "/COURSE-XXX/",
+  "entries": [
+    {
+      "title": "Reason, calculate, check.",
+      "url": "practice.html",
+      "area": "Foundations",
+      "text": "Reason, calculate, check. · Equally likely outcomes · Explore a probability model using original example data."
+    },
+    {
+      "title": "Review scaffold",
+      "url": "review.html",
+      "area": "Foundations",
+      "text": "Review scaffold · Mixed review · Equally likely outcomes · Reference sheet · Mastery checks · Explore a probability model using original example data."
+    },
+    {
+      "title": "Complementary events",
+      "url": "topics/complementary-events.html",
+      "area": "Foundations",
+      "text": "Complementary events · Summary · Sources · The complement of an event holds every outcome the event leaves out. An event and its complement together cover the sample space, so their probabilities add to one, and counting the complement first can shorten a calculation."
+    },
+    {
+      "title": "Study guide",
+      "url": "study-guide.html",
+      "area": "Study tools",
+      "text": "Study guide · Foundations · Equally likely outcomes · Mixed review · Complementary events · Every topic, in order, with its lesson, practice, reference entry and mastery checks."
+    },
+    {
+      "title": "Reference sheet",
+      "url": "reference.html",
+      "area": "Study tools",
+      "text": "Reference sheet · Foundations · Equally likely outcomes · Mixed review · Complementary events · For a finite equally likely sample space, P(A) = |A| / |Ω|."
+    },
+    {
+      "title": "Mastery checks",
+      "url": "mastery.html",
+      "area": "Study tools",
+      "text": "Mastery checks · Foundations · Equally likely outcomes · Mixed review · Track the ideas you can explain and check independently. Progress stays on this device."
+    },
+    {
+      "title": "Resources",
+      "url": "resources.html",
+      "area": "Study tools",
+      "text": "Resources · Textbooks · Open sources used · Course Title. · Reason, calculate, check. · Reference sheet · Review scaffold · Complementary events · How this site was made · Cover art · References are grouped by the pages that use them."
+    }
+  ]
+}

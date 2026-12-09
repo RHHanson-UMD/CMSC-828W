@@ -1,0 +1,456 @@
+{
+  "textbooks": [
+    {
+      "id": "dlb",
+      "citation": "I. Goodfellow, Y. Bengio and A. Courville, Deep Learning, MIT Press, 2016.",
+      "short": "Goodfellow, Bengio and Courville, Deep Learning"
+    }
+  ],
+  "parts": [
+    {
+      "id": "foundations",
+      "title": "Foundations",
+      "topics": [
+        {
+          "id": "erm-architectures",
+          "title": "Risk minimization and basic architectures",
+          "summary": "Learning as empirical risk minimization, and the standard network families it is applied to: multilayer perceptrons, convolutional networks and residual networks.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 6, 9; §8.1"
+          },
+          "sources": [
+            "https://www.deeplearningbook.org/",
+            "https://arxiv.org/abs/1512.03385"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "dl-optimization",
+          "title": "Optimization for deep networks",
+          "summary": "Stochastic gradient descent and its momentum and adaptive variants (Adam), what each changes in the update, and why they behave differently on deep networks.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 8"
+          },
+          "sources": [
+            "https://www.deeplearningbook.org/"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "efficient-training",
+          "title": "Training recipes and efficiency",
+          "summary": "How training choices (schedules, augmentation, regularization) change accuracy and cost, and how to compare recipes fairly.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 11"
+          },
+          "sources": [
+            "https://arxiv.org/abs/2110.00476",
+            "https://youtu.be/54PF5U7mZ8Y"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "generalization-interpolation",
+          "title": "Generalization and interpolation",
+          "summary": "Why heavily over-parameterized networks that fit the training data exactly can still generalize: interpolation, benign overfitting and double descent.",
+          "textbook": {
+            "id": "dlb",
+            "section": "§5.2, Ch. 7"
+          },
+          "sources": [
+            "https://arxiv.org/abs/2105.14368",
+            "https://arxiv.org/abs/2010.01851",
+            "https://arxiv.org/abs/2207.11621",
+            "https://youtu.be/VmkszXvwAaY"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "neural-tangent-kernel",
+          "title": "Neural tangent kernels and lazy training",
+          "summary": "In the infinite-width limit, gradient descent on a network acts like kernel regression with a fixed kernel; when that \"lazy\" picture holds and what it explains.",
+          "sources": [
+            "https://arxiv.org/abs/1806.07572",
+            "https://hal.science/hal-01945578"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "infinite-depth-width",
+          "title": "Networks at infinite depth and width",
+          "summary": "What happens at initialization when depth and width grow together, and how a stochastic-differential-equation limit describes the covariance of the network's outputs.",
+          "sources": [
+            "https://arxiv.org/abs/2206.02768",
+            "https://youtu.be/LQw6XAJLL5s"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "feature-learning",
+          "title": "Feature learning beyond the lazy regime",
+          "summary": "Where the kernel picture breaks down: small initialization and gradient descent that learns features, with an application to inverse problems such as accelerated MRI.",
+          "sources": [
+            "https://arxiv.org/abs/2106.15013",
+            "https://arxiv.org/abs/2206.15144",
+            "https://arxiv.org/abs/2203.08213",
+            "https://youtu.be/JCeMb7f_NvI"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "lottery-tickets",
+          "title": "Lottery tickets and sparse subnetworks",
+          "summary": "Dense networks contain sparse subnetworks that train to the same accuracy from their original initialization; how they are found by iterative pruning.",
+          "sources": [
+            "https://arxiv.org/abs/1803.03635"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "robustness",
+      "title": "Robustness",
+      "topics": [
+        {
+          "id": "adversarial-robustness",
+          "title": "Adversarial attacks and defenses",
+          "summary": "Small input perturbations that change a network's output, how attacks are built, and why many defenses only hide the gradient.",
+          "textbook": {
+            "id": "dlb",
+            "section": "§7.13"
+          },
+          "sources": [
+            "https://arxiv.org/abs/1802.00420",
+            "https://arxiv.org/abs/1809.02104",
+            "https://arxiv.org/abs/2209.07592"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "certified-defenses",
+          "title": "Provable defenses",
+          "summary": "Certified robustness, where a guarantee holds for every perturbation in a set: randomized and deterministic smoothing, for ℓp and non-ℓp threat models.",
+          "sources": [
+            "https://arxiv.org/abs/2103.10834",
+            "https://arxiv.org/abs/2006.12655"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "poisoning",
+          "title": "Poisoning and backdoor attacks",
+          "summary": "Attacks that corrupt the training data instead of the test input, and defenses that certify how many poisoned samples a prediction can withstand.",
+          "sources": [
+            "https://arxiv.org/abs/1804.00792",
+            "https://arxiv.org/abs/1912.02771",
+            "https://arxiv.org/abs/2006.12557",
+            "https://arxiv.org/abs/2006.14768",
+            "https://arxiv.org/abs/2202.02628",
+            "https://arxiv.org/abs/2208.03309"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "distribution-shift",
+      "title": "Beyond i.i.d. data",
+      "topics": [
+        {
+          "id": "domain-adaptation",
+          "title": "Domain adaptation",
+          "summary": "Training on a labelled source distribution and testing on a different target: the source-plus-divergence bound and adversarial feature alignment.",
+          "sources": [
+            "https://arxiv.org/abs/1409.7495",
+            "https://arxiv.org/abs/1711.03213"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "ood-generalization",
+          "title": "Out-of-distribution generalization",
+          "summary": "Measuring how models fail under distribution shift, and why carefully tuned baselines are hard to beat.",
+          "sources": [
+            "https://arxiv.org/abs/2007.01434",
+            "https://arxiv.org/abs/2006.16241"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "uncertainty-reliability",
+          "title": "Uncertainty and reliability",
+          "summary": "Calibrated uncertainty and out-of-distribution detection from ensembles, distance-aware single models and large pretrained models.",
+          "sources": [
+            "https://arxiv.org/abs/2207.07411",
+            "https://arxiv.org/abs/2205.00403",
+            "https://arxiv.org/abs/1912.02757",
+            "https://youtu.be/nIj8aq-rHJs"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "generative",
+      "title": "Deep generative models",
+      "topics": [
+        {
+          "id": "vaes",
+          "title": "Variational autoencoders",
+          "summary": "The evidence lower bound, the reparameterization trick, and discrete and hierarchical variants.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 20"
+          },
+          "sources": [
+            "https://arxiv.org/abs/1312.6114",
+            "https://openreview.net/forum?id=Sy2fzU9gl",
+            "https://arxiv.org/abs/1711.00937",
+            "https://arxiv.org/abs/1906.00446",
+            "https://arxiv.org/abs/2007.03898"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "gans",
+          "title": "Generative adversarial networks",
+          "summary": "The two-player training game, Wasserstein and spectrally normalized variants, and what the linear-Gaussian case shows about them.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 20"
+          },
+          "sources": [
+            "https://arxiv.org/abs/1406.2661",
+            "https://arxiv.org/abs/1701.07875",
+            "https://arxiv.org/abs/1802.05957",
+            "https://arxiv.org/abs/1809.11096",
+            "https://arxiv.org/abs/1710.10793",
+            "https://arxiv.org/abs/2010.05862"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "flows",
+          "title": "Flow-based models",
+          "summary": "Invertible networks with tractable Jacobians give exact likelihoods; coupling layers, and what those likelihoods miss on out-of-distribution data.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 20"
+          },
+          "sources": [
+            "https://arxiv.org/abs/1605.08803",
+            "https://arxiv.org/abs/1807.03039",
+            "https://arxiv.org/abs/1810.09136",
+            "https://arxiv.org/abs/1911.08654"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "diffusion",
+          "title": "Diffusion models",
+          "summary": "Generating data by learning to reverse a gradual noising process; score-based and latent-space formulations and faster samplers.",
+          "sources": [
+            "https://arxiv.org/abs/2106.05931",
+            "https://arxiv.org/abs/2112.07804",
+            "https://arxiv.org/abs/2210.05475"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "controllable-generation",
+          "title": "Density ratios and controllable generation",
+          "summary": "Estimating density ratios by classification, and using them to steer and de-bias generative models.",
+          "sources": [
+            "https://arxiv.org/abs/2111.11010",
+            "https://arxiv.org/abs/2107.02212",
+            "https://arxiv.org/abs/1910.12008",
+            "https://arxiv.org/abs/1912.05537"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "min-max",
+      "title": "Optimization games",
+      "topics": [
+        {
+          "id": "min-max-optimization",
+          "title": "Min-max optimization and equilibria",
+          "summary": "Training problems that are games rather than minimizations, and why finding even a local equilibrium can be computationally hard.",
+          "sources": [
+            "https://arxiv.org/abs/2009.09623",
+            "https://arxiv.org/abs/2204.03991",
+            "https://youtu.be/RDs2e1C7Zb4"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "representation",
+      "title": "Representation learning",
+      "topics": [
+        {
+          "id": "self-supervised",
+          "title": "Contrastive and self-supervised learning",
+          "summary": "Learning representations without labels by matching augmented views, with or without negative pairs.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 15"
+          },
+          "sources": [
+            "https://arxiv.org/abs/2002.05709",
+            "https://arxiv.org/abs/2006.07733",
+            "https://arxiv.org/abs/2011.10566",
+            "https://arxiv.org/abs/2104.14294"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "multitask-representation",
+          "title": "Multi-task representation learning",
+          "summary": "When a representation shared across source tasks provably helps a new task with few samples, and how to choose source tasks actively.",
+          "sources": [
+            "https://arxiv.org/abs/2002.09434",
+            "https://arxiv.org/abs/2202.00911",
+            "https://youtu.be/eaen2xmyJOA"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "meta-learning",
+          "title": "Meta-learning",
+          "summary": "Learning to adapt quickly from few examples: gradient-based (MAML and first-order variants) and metric-based (prototypical networks) methods.",
+          "sources": [
+            "https://arxiv.org/abs/1703.03400",
+            "https://arxiv.org/abs/1803.02999",
+            "https://arxiv.org/abs/1703.05175",
+            "https://arxiv.org/abs/1904.03758"
+          ],
+          "status": "outline"
+        }
+      ]
+    },
+    {
+      "id": "further",
+      "title": "Further topics",
+      "topics": [
+        {
+          "id": "bayesian-dl",
+          "title": "Bayesian deep learning",
+          "summary": "Marginalizing over weights instead of picking one, the marginal likelihood for model selection, and when Bayesian averaging helps or hurts.",
+          "sources": [
+            "https://arxiv.org/abs/2002.08791",
+            "https://arxiv.org/abs/2202.11678",
+            "https://arxiv.org/abs/2106.11905",
+            "https://arxiv.org/abs/2003.02139",
+            "https://arxiv.org/abs/2112.01388",
+            "https://youtu.be/lhwk4ESlyMA"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "sequence-models",
+          "title": "LSTMs and transformers",
+          "summary": "Recurrent networks with gated memory, and attention-only transformers that replaced them.",
+          "textbook": {
+            "id": "dlb",
+            "section": "Ch. 10"
+          },
+          "sources": [
+            "https://www.deeplearningbook.org/",
+            "https://arxiv.org/abs/1706.03762"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "deep-rl",
+          "title": "Deep reinforcement learning",
+          "summary": "Learning policies and value functions with deep networks from reward alone.",
+          "sources": [
+            "https://spinningup.openai.com/"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "explainability",
+          "title": "Interpretation and influence functions",
+          "summary": "Explaining a model's prediction by attributing it to input features or to the training points that most influenced it.",
+          "sources": [
+            "https://arxiv.org/abs/1703.04730"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "fairness",
+          "title": "Fairness in consequential decisions",
+          "summary": "Evaluating risk assessments with counterfactual outcomes, and predicting when some confounders are unavailable at run time.",
+          "sources": [
+            "https://doi.org/10.1145/3351095.3372851",
+            "https://papers.nips.cc/paper/2020/hash/2b64c2f19d868305aa8bbc2d72902cc5-Abstract.html"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "program-synthesis",
+          "title": "Learning-based program synthesis",
+          "summary": "Generating programs from examples or descriptions with neural models, guided by execution.",
+          "sources": [
+            "https://arxiv.org/abs/2106.15339",
+            "https://openreview.net/forum?id=H1gfOiAqYm",
+            "https://arxiv.org/abs/2008.06662",
+            "https://arxiv.org/abs/2203.07814",
+            "https://arxiv.org/abs/2209.15003",
+            "https://youtu.be/dbGM5bu8118"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "robot-learning",
+          "title": "Robot policies from human data",
+          "summary": "Learning robot policies from play, from demonstrators of mixed skill, and from language.",
+          "sources": [
+            "https://arxiv.org/abs/2203.05630",
+            "https://arxiv.org/abs/2202.01288",
+            "https://arxiv.org/abs/2111.03205",
+            "https://arxiv.org/abs/1909.09674",
+            "https://youtu.be/CsR-DJquZKo"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "graph-neural-networks",
+          "title": "Graph neural networks",
+          "summary": "Message passing on graphs, and the symmetries that make it the right architecture for relational data.",
+          "sources": [
+            "https://distill.pub/2021/gnn-intro/"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "federated-learning",
+          "title": "Federated learning",
+          "summary": "Training one model across many devices that keep their data local, by averaging locally trained updates.",
+          "sources": [
+            "https://arxiv.org/abs/1602.05629"
+          ],
+          "status": "outline"
+        },
+        {
+          "id": "privacy",
+          "title": "Privacy in deep learning",
+          "summary": "Differential privacy for training (DP-SGD): clipping, noise and the privacy accounting that bounds what a model reveals.",
+          "sources": [
+            "https://arxiv.org/abs/1607.00133"
+          ],
+          "status": "outline"
+        }
+      ]
+    }
+  ]
+}

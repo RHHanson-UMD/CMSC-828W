@@ -1,0 +1,15 @@
+{
+  "name": "learning-lab-cmsc-828w",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs && python3 -m unittest discover -s test -p \"test_*.py\"",
+    "build:sequence": "node scripts/build-sequence.mjs",
+    "build:resources": "node scripts/build-resources.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@axe-core/playwright": "4.14.1"
+  }
+}
