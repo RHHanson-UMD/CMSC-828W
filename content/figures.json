@@ -98,6 +98,39 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "linf-attack-linear-classifier",
+      "page": "lessons/adversarial-robustness.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/adversarial-robustness-model.mjs (pure, seeded where random) drawn by site/lessons/adversarial-robustness.js",
+      "illustrates": "Seeded two-class points with their l-infinity boxes of radius epsilon around a fixed linear boundary; correct points within epsilon times the l1 norm of w of the boundary, and their gradient-sign steps, are highlighted.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "randomized-smoothing-radius",
+      "page": "lessons/certified-defenses.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/certified-defenses-model.mjs (pure, seeded where random) drawn by site/lessons/certified-defenses.js",
+      "illustrates": "A one-dimensional smoothed classifier over the worst-case half-line base classifier: the smoothed class probability, the certified interval sigma times the inverse normal CDF of p_A, and a seeded Monte Carlo certificate with a Hoeffding lower bound.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "partition-vote-certificate",
+      "page": "lessons/poisoning.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/poisoning-model.mjs (pure, seeded where random) drawn by site/lessons/poisoning.js",
+      "illustrates": "Seeded votes of 50 partition classifiers before and after a chosen number of worst-case poisoned samples, with the partitions shown as a grid.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

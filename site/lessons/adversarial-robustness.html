@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Adversarial attacks and defenses | Learning Lab</title><meta name="description" content="Small input perturbations that change a classifier's output: threat models, the exact worst case for a linear score, gradient-sign attacks, obfuscated gradients and why high dimension makes some vulnerability unavoidable, with an interactive figure."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./adversarial-robustness.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#threat-model">Threat models</a><a href="#linear-worst-case">The linear worst case and gradient-sign attacks</a><a href="#obfuscated-gradients">Obfuscated gradients</a><a href="#inevitability">Inevitability in high dimension</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Robustness</p><h1>Adversarial attacks and defenses</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A network that classifies its test set well can often be made to change its answer by a perturbation of the input too small for a person to notice. This page sets up the threat model that makes "too small" precise, computes the worst case exactly for a linear score, builds the gradient-sign attacks from it, explains why many proposed defenses only appear to work, and shows why, in high dimension, some vulnerability is unavoidable for any classifier.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="threat-model"><h3>Threat models</h3>
+<p>Let <i>f</i>(<b>x</b>; <i>θ</i>) classify an input <b>x</b> ∈ ℝ<sup><i>n</i></sup> with label <i>y</i>. An <strong>adversarial example</strong> is a perturbed input <b>x</b>′ = <b>x</b> + <b>δ</b> with ‖<b>δ</b>‖<sub><i>p</i></sub> ≤ <i>ε</i> and <i>f</i>(<b>x</b>′; <i>θ</i>) ≠ <i>y</i>. The set of allowed perturbations, here the ℓ<sub><i>p</i></sub> ball of radius <i>ε</i>, is the <strong>threat model</strong>: it states what the attacker may change. Under ℓ<sub>∞</sub> every coordinate (pixel) may move by at most <i>ε</i>; under ℓ<sub>2</sub> the total Euclidean length of the change is at most <i>ε</i>.</p>
+<p>Training for robustness replaces the risk by the <strong>robust risk</strong>, a min–max problem:</p>
+<p class="eq">min<sub><i>θ</i></sub> 𝔼<sub>(<b>x</b>, <i>y</i>)</sub> [ max<sub>‖<b>δ</b>‖<sub><i>p</i></sub> ≤ <i>ε</i></sub> <i>L</i>(<i>f</i>(<b>x</b> + <b>δ</b>; <i>θ</i>), <i>y</i>) ].</p>
+<p>The inner maximization is an attack; minimizing over <i>θ</i> on attacked inputs is <strong>adversarial training</strong>. Robustness to such worst-case perturbations is a different property from robustness to natural changes of distribution, such as new backgrounds or lighting. The two can pull against each other: the threat model decides which input features a robustly trained model is discouraged from using, and the features it falls back on may be ones that fail under natural shift.</p>
+</section>
+<section id="linear-worst-case"><h3>The linear worst case and gradient-sign attacks</h3>
+<p>For a linear score <i>s</i>(<b>x</b>) = <b>w</b> · <b>x</b> + <i>b</i>, a perturbation changes the score by <b>w</b> · <b>δ</b>. Hölder's inequality gives |<b>w</b> · <b>δ</b>| ≤ ‖<b>w</b>‖<sub><i>q</i></sub>‖<b>δ</b>‖<sub><i>p</i></sub> with 1/<i>p</i> + 1/<i>q</i> = 1, and equality is attained. In particular</p>
+<p class="eq">max<sub>‖<b>δ</b>‖<sub>∞</sub> ≤ <i>ε</i></sub> <b>w</b> · <b>δ</b> = <i>ε</i>‖<b>w</b>‖<sub>1</sub> = <i>ε</i> Σ<sub><i>i</i></sub> |<i>w</i><sub><i>i</i></sub>|, &nbsp; at <b>δ</b> = <i>ε</i> sign(<b>w</b>); &nbsp;&nbsp; max<sub>‖<b>δ</b>‖<sub>2</sub> ≤ <i>ε</i></sub> <b>w</b> · <b>δ</b> = <i>ε</i>‖<b>w</b>‖<sub>2</sub>, &nbsp; at <b>δ</b> = <i>ε</i><b>w</b>/‖<b>w</b>‖<sub>2</sub>.</p>
+<p>The ℓ<sub>∞</sub> worst case grows with the dimension: if every |<i>w</i><sub><i>i</i></sub>| is about <i>m</i>, it is about <i>εmn</i>, so many imperceptible changes add up to a large change of the score. A point with margin <i>y</i><i>s</i>(<b>x</b>) &gt; 0 keeps its label under every ℓ<sub>∞</sub> perturbation of size <i>ε</i> exactly when <i>y</i><i>s</i>(<b>x</b>) &gt; <i>ε</i>‖<b>w</b>‖<sub>1</sub>.</p>
+<p>The <strong>fast gradient sign method</strong> (FGSM) applies the same reasoning to the linearization of the loss around <b>x</b>:</p>
+<p class="eq"><b>x</b>′ = <b>x</b> + <i>ε</i> sign(∇<sub><b>x</b></sub> <i>L</i>(<i>f</i>(<b>x</b>; <i>θ</i>), <i>y</i>)).</p>
+<p>For a linear classifier with a loss that decreases in the margin (logistic or hinge), ∇<sub><b>x</b></sub><i>L</i> points along −<i>y</i><b>w</b>, so FGSM is exactly the worst ℓ<sub>∞</sub> perturbation. For a network the linearization is only local, and repeating small signed steps with a projection back onto the ball is much stronger:</p>
+<div class="pseudocode"><p>Projected gradient attack in ℓ<sub>∞</sub></p><ol>
+<li>Input: input <b>x</b>, label <i>y</i>, radius <i>ε</i>, step <i>α</i>, number of steps <i>N</i>.</li>
+<li>Set <b>x</b>′ ← <b>x</b> + <b>u</b> with each <i>u</i><sub><i>i</i></sub> drawn uniformly from [−<i>ε</i>, <i>ε</i>] (a random start).</li>
+<li>Repeat <i>N</i> times:<ol><li><b>x</b>′ ← <b>x</b>′ + <i>α</i> sign(∇<sub><b>x</b>′</sub> <i>L</i>(<i>f</i>(<b>x</b>′; <i>θ</i>), <i>y</i>));</li><li>clip each coordinate <i>x</i>′<sub><i>i</i></sub> to [<i>x</i><sub><i>i</i></sub> − <i>ε</i>, <i>x</i><sub><i>i</i></sub> + <i>ε</i>] and to the valid input range.</li></ol></li>
+<li>Return <b>x</b>′.</li></ol></div>
+<p class="note">The textbook writes the cost as <i>J</i>(<i>θ</i>, <b>x</b>, <i>y</i>) and the gradient-sign step as <b>x</b> + <i>ε</i> sign(∇<sub><b>x</b></sub><i>J</i>(<i>θ</i>, <b>x</b>, <i>y</i>)); this page writes <i>L</i> for the loss.</p>
+</section>
+<section id="obfuscated-gradients"><h3>Obfuscated gradients</h3>
+<p>A defense is judged by attacking it. If the attack follows gradients and the defense makes the gradients useless, the attack fails although the model is no more robust. Gradients can be obscured in three ways:</p>
+<ul>
+<li><strong>shattered</strong>: a step that is non-differentiable or numerically unstable, such as quantizing the input;</li>
+<li><strong>stochastic</strong>: a random transformation of the input at test time, so each gradient is for a different function;</li>
+<li><strong>vanishing or exploding</strong>: a long computation, such as an iterative clean-up of the input before classification.</li>
+</ul>
+<p>Each has a counter. A preprocessing step <i>g</i> with <i>g</i>(<b>x</b>) ≈ <b>x</b> can be replaced by the identity in the backward pass only (a backward-pass differentiable approximation); a random defense is attacked through the gradient of its expected loss, averaged over its randomness; a long loop can be reparameterized or differentiated through. Warning signs that gradients are obscured include one-step attacks beating iterative ones, black-box attacks beating white-box ones, and accuracy that does not fall towards zero as <i>ε</i> grows. A credible evaluation uses an adaptive attack, designed against the specific defense.</p>
+</section>
+<section id="inevitability"><h3>Inevitability in high dimension</h3>
+<p>Concentration of measure gives a limit that holds for every classifier. For a standard Gaussian <b>x</b> ∼ N(<b>0</b>, <b>I</b><sub><i>n</i></sub>) and any set <i>A</i> with <i>P</i>(<b>x</b> ∈ <i>A</i>) ≥ ½, the Gaussian isoperimetric inequality gives</p>
+<p class="eq"><i>P</i>(dist<sub>2</sub>(<b>x</b>, <i>A</i>) ≤ <i>ε</i>) ≥ <i>Φ</i>(<i>ε</i>),</p>
+<p>where <i>Φ</i> is the standard normal distribution function. Take any class <i>c</i> whose region has probability at most ½, and let <i>A</i> be the inputs not assigned to <i>c</i>. Then at most <i>Φ</i>(−<i>ε</i>) of all inputs are assigned to <i>c</i> and stay there under every ℓ<sub>2</sub> perturbation of size <i>ε</i>. With <i>ε</i> = 3 that is 0.135%, whatever the dimension, while a typical input has norm about √<i>n</i>: for <i>n</i> = 10<sup>6</sup>, a perturbation of 0.3% of the input's norm. The argument assumes the data fill the space; real images concentrate near much smaller sets, so it shows that high dimension can make small perturbations suffice, not that a given image classifier must be fooled at a given radius.</p>
+<p class="note">The source makes this argument for data on a sphere or in a cube; the Gaussian form here has the same shape.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A fixed linear classifier <i>s</i>(<b>x</b>) = <b>w</b> · <b>x</b> with <b>w</b> = (1, 0.6) on seeded two-class data in the plane. Each point carries its ℓ<sub>∞</sub> box of radius <i>ε</i>. A correctly classified point can be flipped exactly when its box reaches the boundary, that is when its margin is at most <i>ε</i>‖<b>w</b>‖<sub>1</sub>; for those points the figure draws the FGSM step, which ends at the box's worst corner.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="adv-eps">Radius <i>ε</i> (ℓ<sub>∞</sub>): <output for="adv-eps" id="adv-eps-out">0.25</output><input id="adv-eps" type="range" min="0" max="1" step="0.05" value="0.25"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="adv-new">New data</button><button type="button" id="adv-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">class +1 (circles)</li><li style="--swatch:var(--warm)">class −1 (squares)</li><li style="--swatch:var(--violet)">flipped by FGSM</li><li style="--swatch:var(--muted);--style:dashed">margin ±<i>ε</i>‖<b>w</b>‖<sub>1</sub></li></ul>
+<figure><svg id="adv-plot" role="img" aria-labelledby="adv-plot-title"><title id="adv-plot-title">Two-class points with their ℓ-infinity boxes around a linear decision boundary</title></svg>
+<figcaption>Solid line: the boundary <b>w</b> · <b>x</b> = 0. Dashed lines: <b>w</b> · <b>x</b> = ±<i>ε</i>‖<b>w</b>‖<sub>1</sub>; a correct point between them can be flipped. Rings and short segments: flipped points and their FGSM steps.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Worst score change <i>ε</i>‖<b>w</b>‖<sub>1</sub></span><output id="adv-budget">—</output></div>
+<div><span>Clean accuracy</span><output id="adv-clean">—</output></div>
+<div><span>Accuracy under the attack</span><output id="adv-robust">—</output></div>
+<div><span>Correct points flipped</span><output id="adv-flipped">—</output></div>
+<div><span>Data seed</span><output id="adv-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take <b>w</b> = (0.5, −2, 1), <i>b</i> = 0 and the input <b>x</b> = (0.4, −0.1, 0.2) with label <i>y</i> = +1, and an ℓ<sub>∞</sub> budget <i>ε</i> = 0.2.</p>
+<ol>
+<li>The clean score is <i>s</i>(<b>x</b>) = 0.2 + 0.2 + 0.2 = 0.6 &gt; 0: correct, with margin 0.6.</li>
+<li>‖<b>w</b>‖<sub>1</sub> = 0.5 + 2 + 1 = 3.5, so the score can drop by at most 0.2 · 3.5 = 0.7, which is more than the margin.</li>
+<li>The worst perturbation is <b>δ</b> = −<i>ε</i> sign(<b>w</b>) = (−0.2, 0.2, −0.2), giving <b>x</b>′ = (0.2, 0.1, 0) and <i>s</i>(<b>x</b>′) = 0.1 − 0.2 + 0 = −0.1: the label flips.</li>
+<li>The smallest ℓ<sub>∞</sub> radius that flips it is 0.6/3.5 ≈ 0.171.</li>
+<li>Under ℓ<sub>2</sub> with the same radius the score can drop by only 0.2 · ‖<b>w</b>‖<sub>2</sub> = 0.2 · √5.25 ≈ 0.458 &lt; 0.6, so the point is safe; the ℓ<sub>2</sub> radius that flips it is 0.6/√5.25 ≈ 0.262.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, §7.13.</li>
+<li><a href="https://arxiv.org/abs/1802.00420">Obfuscated Gradients Give a False Sense of Security: Circumventing Defenses to Adversarial Examples (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1809.02104">Are adversarial examples inevitable? (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2209.07592">Explicit Tradeoffs between Adversarial and Natural Distributional Robustness (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="lottery-tickets.html">Builds on: Lottery tickets and sparse subnetworks</a><a rel="next" href="certified-defenses.html">Next: Provable defenses</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

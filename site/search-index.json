@@ -52,21 +52,21 @@
     },
     {
       "title": "Adversarial attacks and defenses",
-      "url": "topics/adversarial-robustness.html",
+      "url": "lessons/adversarial-robustness.html",
       "area": "Robustness",
-      "text": "Adversarial attacks and defenses · Summary · Sources · Small input perturbations that change a network's output, how attacks are built, and why many defenses only hide the gradient."
+      "text": "Adversarial attacks and defenses · Overview · Key ideas · Threat models · The linear worst case and gradient-sign attacks · Obfuscated gradients · Inevitability in high dimension · Interactive figure · Worked example · Sources · Robustness"
     },
     {
       "title": "Provable defenses",
-      "url": "topics/certified-defenses.html",
+      "url": "lessons/certified-defenses.html",
       "area": "Robustness",
-      "text": "Provable defenses · Summary · Sources · Certified robustness, where a guarantee holds for every perturbation in a set: randomized and deterministic smoothing, for ℓp and non-ℓp threat models."
+      "text": "Provable defenses · Overview · Key ideas · Certificates and empirical defenses · Gaussian randomized smoothing · Uniform noise and a deterministic ℓ 1 certificate · Threats beyond ℓ p balls · Interactive figure · Worked example · Sources · Robustness"
     },
     {
       "title": "Poisoning and backdoor attacks",
-      "url": "topics/poisoning.html",
+      "url": "lessons/poisoning.html",
       "area": "Robustness",
-      "text": "Poisoning and backdoor attacks · Summary · Sources · Attacks that corrupt the training data instead of the test input, and defenses that certify how many poisoned samples a prediction can withstand."
+      "text": "Poisoning and backdoor attacks · Overview · Key ideas · Poisoning, backdoors and clean labels · Partition and vote · The certified count · Interactive figure · Worked example · Sources · Robustness"
     },
     {
       "title": "Domain adaptation",
@@ -210,7 +210,7 @@
       "title": "Mixed review",
       "url": "review.html",
       "area": "Study tools",
-      "text": "Mixed review · Practice by topic · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Reference sheet · Mastery checks · Each "
+      "text": "Mixed review · Practice by topic · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Robustness · Adversarial attacks and def"
     },
     {
       "title": "Reference sheet",
@@ -222,13 +222,13 @@
       "title": "Mastery checks",
       "url": "mastery.html",
       "area": "Study tools",
-      "text": "Mastery checks · Explain · Check · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Progress · Track the ideas you can expla"
+      "text": "Mastery checks · Explain · Check · Foundations · Risk minimization and basic architectures · Optimization for deep networks · Training recipes and efficiency · Generalization and interpolation · Neural tangent kernels and lazy training · Networks at infinite depth and width · Feature learning beyond the lazy regime · Lottery tickets and sparse subnetworks · Robustness · Adversarial attacks and def"
     },
     {
       "title": "Resources",
       "url": "resources.html",
       "area": "Study tools",
-      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Optimization for deep networks · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sparse subnetworks · Neural tangent kernels and lazy training · Reference she"
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Optimization for deep networks · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sparse subnetworks · N"
     }
   ]
 }
