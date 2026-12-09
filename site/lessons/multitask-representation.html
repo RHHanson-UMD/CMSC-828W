@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Multi-task representation learning | Learning Lab</title><meta name="description" content="Multi-task representation learning: a representation shared by source tasks with a head per task, why a new task then needs about k samples instead of d, a guarantee for learning the representation, and choosing source tasks actively, with a seeded simulation of target error against target samples."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./multitask-representation.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#shared">A shared representation with task heads</a><a href="#sample-cost">Why a new task needs about k samples, not d</a><a href="#active">Choosing source tasks actively</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Representation learning</p><h1>Multi-task representation learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A common recipe is to learn a representation on many related source tasks and then fit only a small head on a new target task that has few labelled examples. This page states the model behind that recipe, shows with least squares why a fixed <i>k</i>-dimensional representation lets a new task get by with about <i>k</i> samples instead of the <i>d</i> it would need on the raw inputs, summarizes a guarantee for learning the representation from source tasks, and describes how source tasks can be chosen actively. The figure simulates the whole pipeline in the linear case.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="shared"><h3>A shared representation with task heads</h3>
+<p>There are <i>T</i> source tasks. In task <i>t</i> the inputs are <b>x</b> ∈ ℝ<sup><i>d</i></sup> and the targets follow <i>y</i> = <b>w</b><sub><i>t</i></sub><sup>⊤</sup><i>φ</i>(<b>x</b>) + noise, where the <strong>representation</strong> <i>φ</i>: ℝ<sup><i>d</i></sup> → ℝ<sup><i>k</i></sup> is shared by every task and the <strong>head</strong> <b>w</b><sub><i>t</i></sub> ∈ ℝ<sup><i>k</i></sup> belongs to task <i>t</i>, with <i>k</i> much smaller than <i>d</i>. With <i>n</i><sub>1</sub> samples per source task, the representation and the heads are fitted together:</p>
+<p class="eq">min<sub><i>φ</i>, <b>w</b><sub>1</sub>, …, <b>w</b><sub><i>T</i></sub></sub> (1/<i>T</i>) Σ<sub><i>t</i>=1</sub><sup><i>T</i></sup> (1/<i>n</i><sub>1</sub>) Σ<sub><i>i</i>=1</sub><sup><i>n</i><sub>1</sub></sup> <i>L</i>(<b>w</b><sub><i>t</i></sub><sup>⊤</sup><i>φ</i>(<b>x</b><sub><i>t</i>,<i>i</i></sub>), <i>y</i><sub><i>t</i>,<i>i</i></sub>).</p>
+<p>The target task then keeps the learned <i>φ̂</i> fixed and fits only its own head on its <i>n</i><sub>2</sub> samples, min<sub><b>w</b></sub> (1/<i>n</i><sub>2</sub>) Σ<sub><i>i</i></sub> <i>L</i>(<b>w</b><sup>⊤</sup><i>φ̂</i>(<b>x</b><sub><i>i</i></sub>), <i>y</i><sub><i>i</i></sub>). In the linear case <i>φ</i>(<b>x</b>) = <i>B</i><sup>⊤</sup><b>x</b> for a <i>d</i> × <i>k</i> matrix <i>B</i>, and the regression vector of every task, <i>θ</i><sub><i>t</i></sub> = <i>B</i><b>w</b><sub><i>t</i></sub> ∈ ℝ<sup><i>d</i></sup>, lies in the same <i>k</i>-dimensional subspace, the column space of <i>B</i>. The matrix <i>B</i> holds <i>dk</i> numbers, paid for by the source data; a new head holds only <i>k</i>.</p>
+</section>
+<section id="sample-cost"><h3>Why a new task needs about <i>k</i> samples, not <i>d</i></h3>
+<p>Least squares with <i>p</i> features and <i>n</i> samples cannot pin down its <i>p</i> weights when <i>n</i> &lt; <i>p</i>: infinitely many weight vectors fit the data exactly. When the features are independent standard normal, the noise has variance <i>σ</i><sup>2</sup> and <i>n</i> &gt; <i>p</i> + 1, the least-squares estimate <b>ŵ</b> of the true weights <b>w</b> satisfies</p>
+<p class="eq">𝔼‖<b>ŵ</b> − <b>w</b>‖<sup>2</sup> = <i>σ</i><sup>2</sup> <i>p</i> / (<i>n</i> − <i>p</i> − 1),</p>
+<p>because <b>ŵ</b> − <b>w</b> = (<i>X</i><sup>⊤</sup><i>X</i>)<sup>−1</sup><i>X</i><sup>⊤</sup><b>ε</b> and 𝔼[(<i>X</i><sup>⊤</sup><i>X</i>)<sup>−1</sup>] = <i>I</i>/(<i>n</i> − <i>p</i> − 1) for a Gaussian design. For standard normal inputs this squared distance is also the excess risk, 𝔼[(<b>ŵ</b><sup>⊤</sup><b>x</b> − <b>w</b><sup>⊤</sup><b>x</b>)<sup>2</sup>]. On the raw inputs <i>p</i> = <i>d</i>; with the true representation the features are <i>B</i><sup>⊤</sup><b>x</b>, which are again standard normal when <i>B</i> has orthonormal columns, so <i>p</i> = <i>k</i>. For large <i>n</i> the errors are about <i>σ</i><sup>2</sup><i>d</i>/<i>n</i> and <i>σ</i><sup>2</sup><i>k</i>/<i>n</i>: the representation divides the target's sample cost by roughly <i>d</i>/<i>k</i>.</p>
+<p>A learned <i>B̂</i> is not exact. The part of the target's regression vector that lies outside the column space of <i>B̂</i> cannot be fitted by any head, and adds a bias that more target samples do not remove. The paper Few-Shot Learning via Learning the Representation, Provably bounds this cost. For the linear representation, under a diversity assumption, roughly that the source heads spread across all <i>k</i> directions rather than repeating a few, it shows that the target's excess risk is of order</p>
+<p class="eq"><i>dk</i> / (<i>n</i><sub>1</sub><i>T</i>) + <i>k</i> / <i>n</i><sub>2</sub>,</p>
+<p>up to logarithmic factors and problem constants. The first term is the price of learning the representation, shared by all <i>n</i><sub>1</sub><i>T</i> source samples; the second is the price of the head. The paper also treats more general representation classes. If every source task had the same head, the sources would reveal only one direction of <i>B</i>, however many there were; in the figure, fewer source tasks than <i>k</i> leave the learned representation wrong.</p>
+<div class="pseudocode"><p>A two-stage estimator for a linear representation</p><ol>
+<li>Input: <i>T</i> source data sets with <i>n</i><sub>1</sub> &gt; <i>d</i> samples each; a target data set; the dimension <i>k</i>.</li>
+<li>For <i>t</i> = 1, …, <i>T</i>: <i>θ̂</i><sub><i>t</i></sub> ← the least-squares fit on source task <i>t</i>.</li>
+<li><i>M</i> ← Σ<sub><i>t</i></sub> <i>θ̂</i><sub><i>t</i></sub><i>θ̂</i><sub><i>t</i></sub><sup>⊤</sup>; <i>B̂</i> ← the <i>k</i> leading eigenvectors of <i>M</i>, as columns.</li>
+<li>Target features: <b>u</b><sub><i>i</i></sub> ← <i>B̂</i><sup>⊤</sup><b>x</b><sub><i>i</i></sub> for each target sample.</li>
+<li><b>ŵ</b> ← the least-squares fit of the targets <i>y</i><sub><i>i</i></sub> on <b>u</b><sub><i>i</i></sub> (<i>k</i> weights).</li>
+<li>Return the predictor <b>x</b> ↦ <b>ŵ</b><sup>⊤</sup><i>B̂</i><sup>⊤</sup><b>x</b>.</li></ol></div>
+<p>The paper analyses the joint fit above rather than this estimator; the figure uses the two-stage version because it is short and exact to compute.</p>
+</section>
+<section id="active"><h3>Choosing source tasks actively</h3>
+<p>Source tasks are not equally useful for a given target. In the linear model, suppose the target's head is a combination of the source heads, <b>w</b><sub>target</sub> = Σ<sub><i>t</i></sub> <i>ν</i><sub><i>t</i></sub><b>w</b><sub><i>t</i></sub>. A source with a large |<i>ν</i><sub><i>t</i></sub>| carries directions the target needs; a source with <i>ν</i><sub><i>t</i></sub> = 0 adds little. Sampling every source equally spends data on irrelevant tasks.</p>
+<p>The paper Active Multi-Task Representation Learning proposes to estimate these relevance weights from a small first round of data, by fitting a rough representation and expressing the target's head in terms of the source heads, and then to draw more samples from the sources that the estimate marks as relevant, refining the estimate as data arrive. In the linear setting it studies, it proves that this can reach a given target accuracy with fewer source samples than uniform sampling, with the saving depending on how unevenly the relevance is spread across sources, and it reports experiments that point the same way.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A seeded simulation with <i>d</i> = 40 inputs, noise standard deviation <i>σ</i> = 0.5 and a true representation <i>B</i> with <i>k</i> orthonormal columns. Each of <i>T</i> source tasks has a random head and <i>n</i><sub>1</sub> = 60 samples; the two-stage estimator above gives <i>B̂</i>. A new target task in the same subspace is then fitted on its first <i>n</i><sub>2</sub> samples in three ways: least squares on the raw inputs (40 weights; the least-norm exact fit when <i>n</i><sub>2</sub> &lt; 40), on the learned features <i>B̂</i><sup>⊤</sup><b>x</b>, and on the true features <i>B</i><sup>⊤</sup><b>x</b> (<i>k</i> weights each). The curves average the excess risk over 20 target tasks. The dotted verticals mark <i>n</i><sub>2</sub> = <i>k</i> and <i>n</i><sub>2</sub> = <i>d</i>, where a fit has just enough samples to interpolate and its error spikes, as in the lesson on <a href="generalization-interpolation.html">generalization and interpolation</a>.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="mt-k">Representation dimension <i>k</i>: <output for="mt-k" id="mt-k-out">4</output><input id="mt-k" type="range" min="1" max="8" step="1" value="4"></label>
+<label for="mt-T">Source tasks <i>T</i>: <output for="mt-T" id="mt-T-out">15</output><input id="mt-T" type="range" min="1" max="30" step="1" value="15"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="mt-new">New draw</button><button type="button" id="mt-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--warm)">raw inputs (<i>d</i> weights)</li><li style="--swatch:var(--mint)">learned representation (<i>k</i> weights)</li><li style="--swatch:var(--violet);--style:dashed">true representation (<i>k</i> weights)</li></ul>
+<figure><svg id="mt-plot" role="img" aria-labelledby="mt-plot-title"><title id="mt-plot-title">Target excess risk against the number of target samples, for raw inputs, a learned representation and the true representation</title></svg>
+<figcaption>The vertical axis is logarithmic; values beyond it are cut at its edge.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Raw-input excess risk at <i>n</i><sub>2</sub> = 20</span><output id="mt-raw">—</output></div>
+<div><span>Learned-representation excess risk at <i>n</i><sub>2</sub> = 20</span><output id="mt-learned">—</output></div>
+<div><span>True-representation excess risk at <i>n</i><sub>2</sub> = 20</span><output id="mt-oracle">—</output></div>
+<div><span>Subspace error ‖sin Θ‖<sub>F</sub><sup>2</sup> = <i>k</i> − ‖<i>B̂</i><sup>⊤</sup><i>B</i>‖<sub>F</sub><sup>2</sup> (0 is exact)</span><output id="mt-sub">—</output></div>
+<div><span>Weights fitted for the target</span><output id="mt-weights">—</output></div>
+<div><span>Sample seed</span><output id="mt-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take <i>d</i> = 50 standard normal inputs, a known representation with <i>k</i> = 5 orthonormal columns, noise variance <i>σ</i><sup>2</sup> = 1 and <i>n</i><sub>2</sub> = 30 target samples.</p>
+<ol>
+<li>On the raw inputs there are 50 weights and only 30 equations, so least squares has infinitely many exact fits and cannot identify the weights.</li>
+<li>With the representation there are 5 weights, and the expected excess risk is <i>σ</i><sup>2</sup><i>k</i>/(<i>n</i> − <i>k</i> − 1) = 5/(30 − 5 − 1) = 5/24 ≈ 0.208.</li>
+<li>For the raw inputs to do as well, 50/(<i>n</i> − 51) ≤ 5/24, that is <i>n</i> − 51 ≥ 240, or <i>n</i> ≥ 291 target samples: almost ten times as many, close to the ratio <i>d</i>/<i>k</i> = 10.</li>
+<li>The representation itself holds <i>dk</i> = 250 numbers; they come from the source tasks, not from the target's 30 samples.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2002.09434">Few-Shot Learning via Learning the Representation, Provably (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2202.00911">Active Multi-Task Representation Learning (arXiv)</a></li>
+<li><a href="https://youtu.be/eaen2xmyJOA">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="self-supervised.html">Builds on: Contrastive and self-supervised learning</a><a rel="next" href="meta-learning.html">Next: Meta-learning</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

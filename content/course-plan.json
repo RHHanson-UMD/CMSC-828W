@@ -411,7 +411,12 @@
             "https://arxiv.org/abs/2011.10566",
             "https://arxiv.org/abs/2104.14294"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/self-supervised.html"
+          ],
+          "review": "self-supervised-practice",
+          "mastery": "self-supervised"
         },
         {
           "id": "multitask-representation",
@@ -422,7 +427,12 @@
             "https://arxiv.org/abs/2202.00911",
             "https://youtu.be/eaen2xmyJOA"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/multitask-representation.html"
+          ],
+          "review": "multitask-representation-practice",
+          "mastery": "multitask-representation"
         },
         {
           "id": "meta-learning",
@@ -434,7 +444,12 @@
             "https://arxiv.org/abs/1703.05175",
             "https://arxiv.org/abs/1904.03758"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/meta-learning.html"
+          ],
+          "review": "meta-learning-practice",
+          "mastery": "meta-learning"
         }
       ]
     },

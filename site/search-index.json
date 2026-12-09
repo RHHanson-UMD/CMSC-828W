@@ -124,21 +124,21 @@
     },
     {
       "title": "Contrastive and self-supervised learning",
-      "url": "topics/self-supervised.html",
+      "url": "lessons/self-supervised.html",
       "area": "Representation learning",
-      "text": "Contrastive and self-supervised learning · Summary · Sources · Learning representations without labels by matching augmented views, with or without negative pairs."
+      "text": "Contrastive and self-supervised learning · Overview · Key ideas · Views, encoders and the contrastive task · The InfoNCE loss and its temperature · Without negatives: BYOL, SimSiam and collapse · Self-distillation with vision transformers · Interactive figure · Worked example · Sources · Representation learning"
     },
     {
       "title": "Multi-task representation learning",
-      "url": "topics/multitask-representation.html",
+      "url": "lessons/multitask-representation.html",
       "area": "Representation learning",
-      "text": "Multi-task representation learning · Summary · Sources · When a representation shared across source tasks provably helps a new task with few samples, and how to choose source tasks actively."
+      "text": "Multi-task representation learning · Overview · Key ideas · A shared representation with task heads · Why a new task needs about k samples, not d · Choosing source tasks actively · Interactive figure · Worked example · Sources · Representation learning"
     },
     {
       "title": "Meta-learning",
-      "url": "topics/meta-learning.html",
+      "url": "lessons/meta-learning.html",
       "area": "Representation learning",
-      "text": "Meta-learning · Summary · Sources · Learning to adapt quickly from few examples: gradient-based (MAML and first-order variants) and metric-based (prototypical networks) methods."
+      "text": "Meta-learning · Overview · Key ideas · Tasks, support sets and query sets · MAML and its first-order variants · Prototypical networks · Convex solvers as heads · Interactive figure · Worked example · Sources · Representation learning"
     },
     {
       "title": "Bayesian deep learning",
