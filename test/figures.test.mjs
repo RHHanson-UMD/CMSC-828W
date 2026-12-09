@@ -6,5 +6,8 @@ test('figure metadata validates and covers each real image once',()=>{
  const figures=JSON.parse(fs.readFileSync(path.join(root,'content/figures.json'),'utf8')).records;
  const images=walk(path.join(root,'site')).filter(p=>/\.(png|jpe?g|gif|webp|svg)$/i.test(p)).map(p=>path.relative(path.join(root,'site'),p).split(path.sep).join('/'));
  for(const image of images){assert.equal(/\s/.test(image),false);assert.equal(figures.filter(f=>f.page===image).length,1,image);}
- assert.equal(figures.length,images.length);
+ // Figures drawn by a page's own script (SVG built in the browser) are recorded against that page, which must exist.
+ const drawn=figures.filter(f=>!/\.(png|jpe?g|gif|webp|svg)$/i.test(f.page));
+ for(const f of drawn){assert.match(f.page,/\.html$/,f.figure_id);assert.ok(fs.existsSync(path.join(root,'site',f.page)),f.page);}
+ assert.equal(figures.length-drawn.length,images.length);
 });

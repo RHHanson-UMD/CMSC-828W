@@ -23,7 +23,12 @@
             "https://www.deeplearningbook.org/",
             "https://arxiv.org/abs/1512.03385"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/erm-architectures.html"
+          ],
+          "review": "erm-architectures-practice",
+          "mastery": "erm-architectures"
         },
         {
           "id": "dl-optimization",
@@ -36,7 +41,12 @@
           "sources": [
             "https://www.deeplearningbook.org/"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/dl-optimization.html"
+          ],
+          "review": "dl-optimization-practice",
+          "mastery": "dl-optimization"
         },
         {
           "id": "efficient-training",
@@ -50,7 +60,12 @@
             "https://arxiv.org/abs/2110.00476",
             "https://youtu.be/54PF5U7mZ8Y"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/efficient-training.html"
+          ],
+          "review": "efficient-training-practice",
+          "mastery": "efficient-training"
         },
         {
           "id": "generalization-interpolation",
@@ -66,7 +81,12 @@
             "https://arxiv.org/abs/2207.11621",
             "https://youtu.be/VmkszXvwAaY"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/generalization-interpolation.html"
+          ],
+          "review": "generalization-interpolation-practice",
+          "mastery": "generalization-interpolation"
         },
         {
           "id": "neural-tangent-kernel",
@@ -76,7 +96,12 @@
             "https://arxiv.org/abs/1806.07572",
             "https://hal.science/hal-01945578"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/neural-tangent-kernel.html"
+          ],
+          "review": "neural-tangent-kernel-practice",
+          "mastery": "neural-tangent-kernel"
         },
         {
           "id": "infinite-depth-width",
@@ -86,7 +111,12 @@
             "https://arxiv.org/abs/2206.02768",
             "https://youtu.be/LQw6XAJLL5s"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/infinite-depth-width.html"
+          ],
+          "review": "infinite-depth-width-practice",
+          "mastery": "infinite-depth-width"
         },
         {
           "id": "feature-learning",
@@ -98,7 +128,12 @@
             "https://arxiv.org/abs/2203.08213",
             "https://youtu.be/JCeMb7f_NvI"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/feature-learning.html"
+          ],
+          "review": "feature-learning-practice",
+          "mastery": "feature-learning"
         },
         {
           "id": "lottery-tickets",
@@ -107,7 +142,12 @@
           "sources": [
             "https://arxiv.org/abs/1803.03635"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/lottery-tickets.html"
+          ],
+          "review": "lottery-tickets-practice",
+          "mastery": "lottery-tickets"
         }
       ]
     },

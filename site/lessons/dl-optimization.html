@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Optimization for deep networks | Learning Lab</title><meta name="description" content="Stochastic gradient descent, momentum and Adam, and why ill-conditioning slows gradient descent, with interactive trajectories on an elongated quadratic."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./dl-optimization.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#sgd">Stochastic gradient descent</a><a href="#conditioning">Ill-conditioning</a><a href="#momentum">Momentum</a><a href="#adam">Adam</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Optimization for deep networks</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Deep networks are trained by first-order methods: each step uses a gradient estimated from a small batch of examples. This page covers the plain stochastic gradient step, the two most common modifications (momentum and Adam), and the property of the loss surface that makes the modifications worthwhile: ill-conditioning, where the loss curves much more steeply in some directions than in others.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="sgd"><h3>Stochastic gradient descent</h3>
+<p>The gradient of the empirical risk is an average over all <i>m</i> examples. A minibatch of <i>B</i> examples drawn uniformly at random gives an unbiased estimate of it,</p>
+<p class="eq"><b>g</b> = (1/<i>B</i>) Σ<sub><i>i</i> ∈ batch</sub> ∇<sub><i>θ</i></sub> <i>L</i>(<i>f</i>(<b>x</b><sup>(<i>i</i>)</sup>; <i>θ</i>), <i>y</i><sup>(<i>i</i>)</sup>), &nbsp;&nbsp; <i>θ</i> ← <i>θ</i> − <i>η</i><b>g</b>,</p>
+<p>at a cost that does not grow with <i>m</i>. The noise in <b>g</b> shrinks like 1/√<i>B</i>.</p>
+<div class="pseudocode"><p>Minibatch stochastic gradient descent</p><ol>
+<li>Input: initial parameters <i>θ</i>, step size <i>η</i>, batch size <i>B</i>, number of steps <i>N</i>.</li>
+<li>Repeat <i>N</i> times:<ol><li>draw <i>B</i> training examples uniformly at random;</li><li>compute the batch gradient <b>g</b>;</li><li>set <i>θ</i> ← <i>θ</i> − <i>η</i><b>g</b>.</li></ol></li>
+<li>Return <i>θ</i>.</li></ol></div>
+</section>
+<section id="conditioning"><h3>Ill-conditioning</h3>
+<p>Near a minimum <i>θ</i>*, the loss is close to a quadratic, <i>L</i>(<i>θ</i>) ≈ <i>L</i>(<i>θ</i>*) + ½(<i>θ</i> − <i>θ</i>*)<sup>⊤</sup><b>H</b>(<i>θ</i> − <i>θ</i>*), with Hessian <b>H</b>. Along an eigenvector of <b>H</b> with eigenvalue <i>λ</i>, one gradient step multiplies the distance to the minimum by (1 − <i>ηλ</i>). Every direction shrinks only if |1 − <i>ηλ</i>| &lt; 1 for every eigenvalue, that is <i>η</i> &lt; 2/<i>λ</i><sub>max</sub>. With such a step, the multiplier along the flattest direction, 1 − <i>ηλ</i><sub>min</sub>, stays above 1 − 2<i>λ</i><sub>min</sub>/<i>λ</i><sub>max</sub>, so shrinking that direction by a fixed factor takes a number of steps proportional to the condition number <i>κ</i> = <i>λ</i><sub>max</sub>/<i>λ</i><sub>min</sub>. The figure uses <i>f</i>(<i>x</i>, <i>y</i>) = ½(<i>x</i>² + 25<i>y</i>²), whose curvatures are 1 and 25, so <i>κ</i> = 25.</p>
+</section>
+<section id="momentum"><h3>Momentum</h3>
+<p>Momentum keeps a running sum of past gradients, a velocity <b>v</b>, starting from <b>v</b> = <b>0</b>:</p>
+<p class="eq"><b>v</b> ← <i>β</i><b>v</b> + <b>g</b>, &nbsp;&nbsp; <i>θ</i> ← <i>θ</i> − <i>η</i><b>v</b>, &nbsp;&nbsp; 0 ≤ <i>β</i> &lt; 1.</p>
+<p>Along a flat direction the gradient keeps its sign, the velocity builds up, and the effective step approaches <i>η</i>/(1 − <i>β</i>). Along a steep direction where gradient descent overshoots, successive gradients alternate in sign and largely cancel in <b>v</b>. Both effects help on an ill-conditioned problem: faster progress along the flat direction without a larger step along the steep one.</p>
+<p class="note">The textbook writes momentum as <b>v</b> ← <i>α</i><b>v</b> − <i>ε</i><b>g</b>, <i>θ</i> ← <i>θ</i> + <b>v</b>. With a constant step this is the same method, with the velocity rescaled by −<i>ε</i>; this page uses the form above.</p>
+</section>
+<section id="adam"><h3>Adam</h3>
+<p>Adam keeps exponential averages of the gradient and of its elementwise square, corrects their bias, and divides one by the square root of the other, coordinate by coordinate. At step <i>t</i> = 1, 2, …, from <b>m</b> = <b>s</b> = <b>0</b>:</p>
+<p class="eq"><b>m</b> ← <i>β</i><sub>1</sub><b>m</b> + (1 − <i>β</i><sub>1</sub>)<b>g</b>, &nbsp; <b>s</b> ← <i>β</i><sub>2</sub><b>s</b> + (1 − <i>β</i><sub>2</sub>)<b>g</b> ⊙ <b>g</b>,<br>
+<b>m̂</b> = <b>m</b>/(1 − <i>β</i><sub>1</sub><sup><i>t</i></sup>), &nbsp; <b>ŝ</b> = <b>s</b>/(1 − <i>β</i><sub>2</sub><sup><i>t</i></sup>), &nbsp; <i>θ</i> ← <i>θ</i> − <i>η</i> <b>m̂</b>/(√<b>ŝ</b> + <i>ε</i>).</p>
+<p><strong>Bias correction.</strong> Because the averages start at zero, <b>m</b> after <i>t</i> steps puts total weight 1 − <i>β</i><sub>1</sub><sup><i>t</i></sup> on past gradients; if the gradients had a constant mean, 𝔼<b>m</b> would be (1 − <i>β</i><sub>1</sub><sup><i>t</i></sup>) times that mean. Dividing by 1 − <i>β</i><sub>1</sub><sup><i>t</i></sup> removes this shrinkage, which matters most in early steps (with <i>β</i><sub>2</sub> = 0.999, the uncorrected <b>s</b> is a thousand times too small at <i>t</i> = 1). At <i>t</i> = 1 the corrected values are exactly <b>m̂</b> = <b>g</b> and <b>ŝ</b> = <b>g</b> ⊙ <b>g</b>, so the first step moves every coordinate by almost exactly <i>η</i>, whatever the gradient's scale. Typical values are <i>β</i><sub>1</sub> = 0.9, <i>β</i><sub>2</sub> = 0.999, <i>ε</i> = 10<sup>−8</sup>.</p>
+<p class="note">The textbook writes the step size as <i>ε</i>, the decay rates as <i>ρ</i><sub>1</sub>, <i>ρ</i><sub>2</sub> and the small constant as <i>δ</i>; this page uses <i>η</i>, <i>β</i><sub>1</sub>, <i>β</i><sub>2</sub> and <i>ε</i>, as most libraries do.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Sixty steps of each method on <i>f</i>(<i>x</i>, <i>y</i>) = ½(<i>x</i>² + 25<i>y</i>²) from (−2.5, 1), drawn over the contours of <i>f</i>. All three use the same step size <i>η</i>; the momentum slider sets <i>β</i> for the momentum method (Adam keeps <i>β</i><sub>1</sub> = 0.9, <i>β</i><sub>2</sub> = 0.999). Gradients here are exact, so the noise of a minibatch is left out.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="opt-eta">Step size <i>η</i>: <output for="opt-eta" id="opt-eta-out">0.05</output><input id="opt-eta" type="range" min="0.005" max="0.09" step="0.005" value="0.05"></label>
+<label for="opt-beta">Momentum <i>β</i>: <output for="opt-beta" id="opt-beta-out">0.9</output><input id="opt-beta" type="range" min="0" max="0.95" step="0.05" value="0.9"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="opt-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--warm)">gradient descent</li><li style="--swatch:var(--mint)">momentum</li><li style="--swatch:var(--violet);--style:dashed">Adam</li></ul>
+<figure><svg id="opt-plot" role="img" aria-labelledby="opt-plot-title"><title id="opt-plot-title">Optimization trajectories over the contours of an elongated quadratic</title></svg>
+<figcaption>Ellipses: contours of <i>f</i>. The minimum is at the origin. Paths that leave the frame are cut at its edge.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Gradient descent factor along <i>y</i>, 1 − 25<i>η</i></span><output id="opt-factor">−0.25</output></div>
+<div><span>Gradient descent along <i>y</i></span><output id="opt-stable">shrinks</output></div>
+<div><span><i>f</i> after 60 steps: gradient descent</span><output id="opt-f-gd">—</output></div>
+<div><span><i>f</i> after 60 steps: momentum</span><output id="opt-f-mom">—</output></div>
+<div><span><i>f</i> after 60 steps: Adam</span><output id="opt-f-adam">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take the steep direction alone, <i>f</i>(<i>y</i>) = ½ · 25<i>y</i>², with gradient 25<i>y</i>, start at <i>y</i> = 1 and use <i>η</i> = 0.02.</p>
+<ol>
+<li>Gradient descent: each step multiplies <i>y</i> by 1 − 25 · 0.02 = 0.5, so <i>y</i> = 0.5, then 0.25.</li>
+<li>Momentum with <i>β</i> = 0.9, from <i>v</i> = 0. Step 1: <i>g</i> = 25, <i>v</i> = 0.9 · 0 + 25 = 25, <i>y</i> = 1 − 0.02 · 25 = 0.5.</li>
+<li>Step 2: <i>g</i> = 25 · 0.5 = 12.5, <i>v</i> = 0.9 · 25 + 12.5 = 35, <i>y</i> = 0.5 − 0.02 · 35 = −0.2. The velocity carried the iterate past the minimum; along a steep direction momentum oscillates, and the oscillation is damped because later gradients point back.</li>
+<li>Adam's first step from (<i>x</i>, <i>y</i>) = (−2.5, 1) with <i>η</i> = 0.05: <b>g</b> = (−2.5, 25), so <b>m̂</b> = <b>g</b>, √<b>ŝ</b> = (2.5, 25), and the step is −0.05 · (−1, 1). The new point is (−2.45, 0.95): both coordinates moved by 0.05 although the gradient is ten times larger along <i>y</i>.</li>
+<li>Stability of plain gradient descent depends only on the largest curvature: for a direction with curvature 40, the iterates stay bounded exactly when <i>η</i> ≤ 2/40 = 0.05.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 8.</li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="erm-architectures.html">Builds on: Risk minimization and basic architectures</a><a rel="next" href="efficient-training.html">Next: Training recipes and efficiency</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

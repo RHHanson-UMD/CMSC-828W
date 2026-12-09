@@ -10,6 +10,94 @@
         "date": "2026-12-06",
         "by": "Codex implementation review"
       }
+    },
+    {
+      "figure_id": "erm-parameter-counts",
+      "page": "lessons/erm-architectures.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/erm-architectures-model.mjs (pure, seeded where random) drawn by site/lessons/erm-architectures.js",
+      "illustrates": "Parameter counts of a 3 x 3 convolution and two dense layers on a 32 x 32 x 3 input, on a logarithmic scale.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "optimizer-trajectories",
+      "page": "lessons/dl-optimization.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/dl-optimization-model.mjs (pure, seeded where random) drawn by site/lessons/dl-optimization.js",
+      "illustrates": "Gradient descent, momentum and Adam trajectories on the quadratic f(x, y) = (x^2 + 25 y^2)/2.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "warmup-cosine-schedule",
+      "page": "lessons/efficient-training.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/efficient-training-model.mjs (pure, seeded where random) drawn by site/lessons/efficient-training.js",
+      "illustrates": "A learning-rate schedule with linear warmup and cosine decay.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "random-features-double-descent",
+      "page": "lessons/generalization-interpolation.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/generalization-interpolation-model.mjs (pure, seeded where random) drawn by site/lessons/generalization-interpolation.js",
+      "illustrates": "Test error of minimum-norm least squares on seeded random ReLU features against the number of features over the number of examples.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "ntk-relative-change",
+      "page": "lessons/neural-tangent-kernel.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/neural-tangent-kernel-model.mjs (pure, seeded where random) drawn by site/lessons/neural-tangent-kernel.js",
+      "illustrates": "Relative parameter change of trained two-layer networks against width, on log-log axes, with a slope -1/2 reference.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "depth-width-norm-histograms",
+      "page": "lessons/infinite-depth-width.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/infinite-depth-width-model.mjs (pure, seeded where random) drawn by site/lessons/infinite-depth-width.js",
+      "illustrates": "Histograms of the log output-to-input norm ratio of seeded random ReLU networks for two sizes with the same depth-to-width ratio.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "factorized-incremental-learning",
+      "page": "lessons/feature-learning.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/feature-learning-model.mjs (pure, seeded where random) drawn by site/lessons/feature-learning.js",
+      "illustrates": "Singular values of U U^T during gradient descent towards diag(3, 1) from a seeded initialization of chosen scale.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "pruning-schedule-toy-layer",
+      "page": "lessons/lottery-tickets.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/lottery-tickets-model.mjs (pure, seeded where random) drawn by site/lessons/lottery-tickets.js",
+      "illustrates": "Fraction of weights left after rounds of magnitude pruning, and a seeded toy layer of 100 weights pruned the same way.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

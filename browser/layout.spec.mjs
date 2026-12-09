@@ -7,8 +7,8 @@ import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import {SITE} from './site.config.mjs';
 
 const site=new URL('../site/',import.meta.url);
-const lessons=existsSync(new URL('visualizations/',site))
- ?readdirSync(new URL('visualizations/',site)).filter(f=>f.endsWith('.html')).map(f=>`visualizations/${f}`).sort():[];
+const lessons=['visualizations/','lessons/'].flatMap(dir=>existsSync(new URL(dir,site))
+ ?readdirSync(new URL(dir,site)).filter(f=>f.endsWith('.html')).map(f=>`${dir}${f}`).sort():[]);
 // Generated outline pages (site/topics/), skipping redirect stubs left when a topic became a lesson.
 const outlines=existsSync(new URL('topics/',site))
  ?readdirSync(new URL('topics/',site)).filter(f=>f.endsWith('.html')&&!/http-equiv="refresh"/i.test(readFileSync(new URL(`topics/${f}`,site),'utf8'))).map(f=>`topics/${f}`).sort():[];

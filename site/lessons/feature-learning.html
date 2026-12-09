@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feature learning beyond the lazy regime | Learning Lab</title><meta name="description" content="Where the lazy kernel picture breaks down: small initialization, incremental spectral learning in a factorized model, features that move, and an unrolled network for accelerated MRI, with an interactive gradient-descent experiment."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./feature-learning.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#beyond-kernel">Where the kernel picture breaks down</a><a href="#small-init">Small initialization learns one component at a time</a><a href="#features-move">Features move</a><a href="#mri">An application: unrolled networks for accelerated MRI</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Foundations</p><h1>Feature learning beyond the lazy regime</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">In the lazy regime a network keeps the features it was initialized with. Networks used in practice do better than their kernel approximations on many tasks, because their hidden representations change during training. This page looks at the simplest model where that happens, a factorized matrix trained from a small initialization, sees how it learns one spectral component at a time, and ends with an application of learned iterative networks to image reconstruction.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="beyond-kernel"><h3>Where the kernel picture breaks down</h3>
+<p>The kernel limit needs the parameters to stay close to initialization: very large width in the neural-tangent scaling, or a large output scale. Practical networks have finite width, other parameterizations and initializations, and their kernel changes substantially during training. This matters for what they can learn. There are target functions, for example ones that depend on the input only through a few unknown directions, for which a network trained by gradient descent provably needs far fewer samples than any method that uses a fixed kernel, because the network first finds those directions and then fits a function of them.</p>
+</section>
+<section id="small-init"><h3>Small initialization learns one component at a time</h3>
+<p>Fit a symmetric matrix <b>M</b> by a product <b>U</b><b>U</b><sup>⊤</sup>, with <b>U</b> ∈ ℝ<sup>2×2</sup>, minimizing</p>
+<p class="eq"><i>L</i>(<b>U</b>) = ¼‖<b>U</b><b>U</b><sup>⊤</sup> − <b>M</b>‖<sub>F</sub><sup>2</sup>, &nbsp;&nbsp; ∇<i>L</i>(<b>U</b>) = (<b>U</b><b>U</b><sup>⊤</sup> − <b>M</b>)<b>U</b>, &nbsp;&nbsp; <b>U</b> ← <b>U</b> − <i>η</i>∇<i>L</i>(<b>U</b>),</p>
+<p>from <b>U</b><sub>0</sub> = <i>α</i><b>G</b> with <b>G</b> random and <i>α</i> small. While <b>U</b><b>U</b><sup>⊤</sup> is negligible, the update is approximately <b>U</b> ← (<b>I</b> + <i>η</i><b>M</b>)<b>U</b>, a power iteration: the part of <b>U</b> along an eigenvector of <b>M</b> with eigenvalue <i>λ</i> grows like (1 + <i>ηλ</i>)<sup><i>t</i></sup>. The component with the largest eigenvalue reaches order one first, after about ln(1/<i>α</i>)/(<i>ηλ</i>) steps, and stops growing once it matches <b>M</b>; the next one follows later. The singular values of <b>U</b><b>U</b><sup>⊤</sup> are learned in decreasing order, with plateaus in between. Stopped at any time, the iterate is close to a low-rank truncation of <b>M</b>: small initialization biases gradient descent towards low-rank solutions.</p>
+</section>
+<section id="features-move"><h3>Features move</h3>
+<p>The rows of <b>U</b> play the role of learned features. From a small initialization they grow by a factor of about 1/<i>α</i> and turn towards the eigenvectors of <b>M</b>, so the relative change ‖<b>U</b><sub><i>T</i></sub> − <b>U</b><sub>0</sub>‖/‖<b>U</b><sub>0</sub>‖ is huge, the opposite of lazy training, where it is small. With a large initialization (<i>α</i> of order one) all components adjust together from the start and the solution found depends on the random <b>U</b><sub>0</sub>; with a small one, the data decide what is learned and in what order. This rich regime is the one in which representation learning happens.</p>
+</section>
+<section id="mri"><h3>An application: unrolled networks for accelerated MRI</h3>
+<p>Accelerated MRI measures only part of an image's Fourier transform to save scan time: <b>y</b> = <b>A</b><b>x</b> + noise, with <b>A</b> an undersampled Fourier operator, and the image <b>x</b> must be reconstructed. A classical method alternates gradient steps on the data misfit ‖<b>A</b><b>x</b> − <b>y</b>‖² with a hand-designed regularizing step. An <strong>unrolled network</strong> fixes the number of iterations and replaces each regularizing step with a learned network, then trains the whole chain end to end on pairs of measurements and reference images. Hybrid architectures use convolutional and transformer blocks at several scales inside each iteration.</p>
+<div class="pseudocode"><p>Unrolled reconstruction with <i>K</i> iterations</p><ol>
+<li>Input: measurements <b>y</b>, operator <b>A</b>, step sizes <i>η</i><sub>1</sub>, …, <i>η</i><sub><i>K</i></sub>, learned networks <i>D</i><sub>1</sub>, …, <i>D</i><sub><i>K</i></sub>.</li>
+<li>Set <b>x</b> ← <b>A</b><sup>H</sup><b>y</b> (zero-filled reconstruction; <b>A</b><sup>H</sup> is the conjugate transpose).</li>
+<li>For <i>k</i> = 1, …, <i>K</i>:<ol><li>data consistency: <b>x</b> ← <b>x</b> − <i>η</i><sub><i>k</i></sub><b>A</b><sup>H</sup>(<b>A</b><b>x</b> − <b>y</b>);</li><li>learned refinement: <b>x</b> ← <i>D</i><sub><i>k</i></sub>(<b>x</b>).</li></ol></li>
+<li>Return <b>x</b>. Training adjusts every <i>D</i><sub><i>k</i></sub> (and possibly every <i>η</i><sub><i>k</i></sub>) to minimize the reconstruction error.</li></ol></div>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Gradient descent on ¼‖<b>U</b><b>U</b><sup>⊤</sup> − diag(3, 1)‖<sub>F</sub><sup>2</sup> for 400 steps from <b>U</b><sub>0</sub> = <i>α</i><b>G</b>, with <b>G</b> a seeded 2 × 2 matrix of standard normal entries. The curves are the two singular values of <b>U</b><b>U</b><sup>⊤</sup>. Move <i>α</i> from 10<sup>−5</sup> to 1 to go from incremental learning to both components at once.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="fl-alpha">Initialization scale log<sub>10</sub> <i>α</i>: <output for="fl-alpha" id="fl-alpha-out">−3</output><input id="fl-alpha" type="range" min="-5" max="0" step="0.5" value="-3"></label>
+<label for="fl-eta">Step size <i>η</i>: <output for="fl-eta" id="fl-eta-out">0.05</output><input id="fl-eta" type="range" min="0.01" max="0.1" step="0.01" value="0.05"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="fl-new">New initialization</button><button type="button" id="fl-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">larger singular value</li><li style="--swatch:var(--warm)">smaller singular value</li><li style="--swatch:var(--muted);--style:dashed">targets 3 and 1</li></ul>
+<figure><svg id="fl-plot" role="img" aria-labelledby="fl-plot-title"><title id="fl-plot-title">Singular values of U U transpose against gradient-descent step</title></svg>
+<figcaption>Solid curves: the two singular values of <b>U</b><b>U</b><sup>⊤</sup> at each step. Dashed lines: the target values 3 and 1.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Step where the larger value reaches 1.5</span><output id="fl-t1">—</output></div>
+<div><span>Step where the smaller value reaches 0.5</span><output id="fl-t2">—</output></div>
+<div><span>Singular values after 400 steps</span><output id="fl-final">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Fit <b>M</b> = diag(2, 0.5) from <b>U</b><sub>0</sub> = diag(0.01, 0.01) with <i>η</i> = 0.05. With diagonal <b>U</b> = diag(<i>u</i><sub>1</sub>, <i>u</i><sub>2</sub>) the gradient is diagonal too, and each entry follows its own recursion <i>u</i> ← <i>u</i>(1 − <i>η</i>(<i>u</i>² − <i>λ</i>)); the singular values of <b>U</b><b>U</b><sup>⊤</sup> are <i>u</i><sub>1</sub>² and <i>u</i><sub>2</sub>².</p>
+<ol>
+<li>First step: <i>u</i><sub>1</sub> = 0.01 · (1 + 0.05 · (2 − 0.0001)) = 0.01099995 and <i>u</i><sub>2</sub> = 0.01 · (1 + 0.05 · (0.5 − 0.0001)) = 0.01024995. Early on the entries grow by factors of about 1.1 and 1.025 per step.</li>
+<li>The linear estimate for <i>u</i><sub>1</sub>² to grow from 10<sup>−4</sup> to half its target, 1, is ln(10<sup>4</sup>)/(2 ln 1.1) ≈ 48 steps; iterating the recursion, it gets there at step 52.</li>
+<li>For <i>u</i><sub>2</sub>² to reach 0.25 the estimate is ln(2500)/(2 ln 1.025) ≈ 158 steps; the recursion gets there at step 172.</li>
+<li>The larger component is learned first, more than three times sooner, and for about a hundred steps in between the iterate is close to the rank-one matrix diag(2, 0).</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2106.15013">Small random initialization is akin to spectral learning: optimization and generalization guarantees for overparameterized low-rank matrix reconstruction (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2206.15144">Neural Networks can Learn Representations with Gradient Descent (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2203.08213">HUMUS-Net: Hybrid unrolled multi-scale network architecture for accelerated MRI reconstruction (arXiv)</a></li>
+<li><a href="https://youtu.be/JCeMb7f_NvI">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="infinite-depth-width.html">Builds on: Networks at infinite depth and width</a><a rel="next" href="lottery-tickets.html">Next: Lottery tickets and sparse subnetworks</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
