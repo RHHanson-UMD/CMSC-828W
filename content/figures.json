@@ -1,0 +1,15 @@
+{
+  "records": [
+    {
+      "figure_id": "template-favicon",
+      "page": "assets/favicon.svg",
+      "basis": "original-computed",
+      "generator": "hand-written SVG in this repository",
+      "illustrates": "The existing template favicon, independently drawn with SVG primitives.",
+      "reviewed": {
+        "date": "2026-12-06",
+        "by": "Codex implementation review"
+      }
+    }
+  ]
+}
