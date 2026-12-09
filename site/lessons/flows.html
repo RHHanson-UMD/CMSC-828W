@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flow-based models | Learning Lab</title><meta name="description" content="Flow-based generative models: the change-of-variables formula for exact likelihoods, affine coupling layers with triangular Jacobians and determinant exp(Σs), and why high likelihood can fail to flag out-of-distribution data, with an interactive figure of a coupling layer warping a grid."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./flows.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#change-of-variables">Change of variables</a><a href="#coupling">Affine coupling layers</a><a href="#ood-likelihood">When likelihoods fail on unfamiliar data</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Deep generative models</p><h1>Flow-based models</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A normalizing flow is an invertible network that maps data to a latent variable with a simple density. Because the map is invertible, the density of the data follows exactly from the change-of-variables formula, so the model is trained by maximum likelihood and samples by running the network backwards. The difficulty is the Jacobian determinant in that formula. This page derives the formula, shows how affine coupling layers make the determinant cheap, and describes why an exact likelihood is still a poor detector of unfamiliar inputs.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="change-of-variables"><h3>Change of variables</h3>
+<p>Let <i>f</i> be a differentiable bijection from ℝ<sup><i>D</i></sup> to ℝ<sup><i>D</i></sup> with a differentiable inverse, and set <b>z</b> = <i>f</i>(<b>x</b>), where <b>z</b> has a fixed base density <i>p</i><sub><i>Z</i></sub>, usually <i>N</i>(<b>0</b>, <i>I</i>). A small box around <b>x</b> of volume <i>δ</i> maps to a region around <b>z</b> of volume about |det ∂<b>z</b>/∂<b>x</b>| <i>δ</i>, and both hold the same probability, so</p>
+<p class="eq"><i>p</i><sub><i>X</i></sub>(<b>x</b>) = <i>p</i><sub><i>Z</i></sub>(<i>f</i>(<b>x</b>)) |det ∂<b>z</b>/∂<b>x</b>|, &nbsp;&nbsp; log <i>p</i>(<b>x</b>) = log <i>p</i>(<b>z</b>) + log |det ∂<b>z</b>/∂<b>x</b>|.</p>
+<p>A flow is a composition <i>f</i> = <i>f</i><sub><i>K</i></sub> ∘ ⋯ ∘ <i>f</i><sub>1</sub> of simple invertible layers, <b>h</b><sub>0</sub> = <b>x</b>, <b>h</b><sub><i>k</i></sub> = <i>f</i><sub><i>k</i></sub>(<b>h</b><sub><i>k</i>−1</sub>), <b>z</b> = <b>h</b><sub><i>K</i></sub>. Jacobians multiply under composition, so their log-determinants add: log <i>p</i>(<b>x</b>) = log <i>p</i>(<b>z</b>) + Σ<sub><i>k</i></sub> log |det ∂<b>h</b><sub><i>k</i></sub>/∂<b>h</b><sub><i>k</i>−1</sub>|. Training maximizes this over the weights <i>θ</i> of the layers, that is, minimizes <i>L</i>(<i>θ</i>) = −(1/<i>m</i>) Σ<sub><i>i</i></sub> log <i>p</i>(<b>x</b><sup>(<i>i</i>)</sup>). To sample, draw <b>z</b> from the base density and compute <b>x</b> = <i>f</i><sup>−1</sup>(<b>z</b>). For a general <i>D</i> × <i>D</i> Jacobian the determinant costs on the order of <i>D</i><sup>3</sup> operations, far too much for images, so the layers are designed to make it cheap. Some references write the flow in the sampling direction, <b>x</b> = <i>g</i>(<b>z</b>), and the formula with |det ∂<b>x</b>/∂<b>z</b>|<sup>−1</sup>; this page writes <i>f</i> from data to latent.</p>
+</section>
+<section id="coupling"><h3>Affine coupling layers</h3>
+<p>An <strong>affine coupling layer</strong> splits <b>x</b> into two parts, <b>x</b><sub>a</sub> (the first <i>d</i> coordinates) and <b>x</b><sub>b</sub> (the rest), and sets</p>
+<p class="eq"><b>z</b><sub>a</sub> = <b>x</b><sub>a</sub>, &nbsp;&nbsp; <b>z</b><sub>b</sub> = <b>x</b><sub>b</sub> ⊙ exp(<b>s</b>(<b>x</b><sub>a</sub>)) + <b>t</b>(<b>x</b><sub>a</sub>),</p>
+<p>where the scale <b>s</b> and the shift <b>t</b> are arbitrary networks from ℝ<sup><i>d</i></sup> to ℝ<sup><i>D</i>−<i>d</i></sup>. The Jacobian is block lower triangular:</p>
+<p class="eq">∂<b>z</b>/∂<b>x</b> = [ <i>I</i><sub><i>d</i></sub> &nbsp; 0 ; &nbsp; ∂<b>z</b><sub>b</sub>/∂<b>x</b><sub>a</sub> &nbsp; diag(exp(<b>s</b>(<b>x</b><sub>a</sub>))) ], &nbsp;&nbsp; so &nbsp; det ∂<b>z</b>/∂<b>x</b> = exp(Σ<sub><i>j</i></sub> <i>s</i><sub><i>j</i></sub>(<b>x</b><sub>a</sub>)).</p>
+<p>The determinant of a triangular matrix is the product of its diagonal, and the complicated block ∂<b>z</b><sub>b</sub>/∂<b>x</b><sub>a</sub> never enters. The determinant is positive, so the absolute value changes nothing, and log |det| = Σ<sub><i>j</i></sub> <i>s</i><sub><i>j</i></sub> costs one sum. The inverse is just as cheap, and needs no inverse of <b>s</b> or <b>t</b>, since <b>x</b><sub>a</sub> = <b>z</b><sub>a</sub> is known:</p>
+<p class="eq"><b>x</b><sub>a</sub> = <b>z</b><sub>a</sub>, &nbsp;&nbsp; <b>x</b><sub>b</sub> = (<b>z</b><sub>b</sub> − <b>t</b>(<b>z</b><sub>a</sub>)) ⊙ exp(−<b>s</b>(<b>z</b><sub>a</sub>)).</p>
+<p>One layer leaves <b>x</b><sub>a</sub> unchanged, so successive layers alternate which part is transformed, or permute the coordinates between layers. The Real NVP source builds image models from such layers, splitting the coordinates with checkerboard and channel masks. The Glow source adds a learned invertible 1×1 convolution in place of the fixed permutation; it also offers an LU parameterization of that matrix, which makes its log-determinant a sum of logarithms of the absolute values of diagonal entries.</p>
+</section>
+<section id="ood-likelihood"><h3>When likelihoods fail on unfamiliar data</h3>
+<p>An exact likelihood looks like a natural detector of out-of-distribution inputs: flag <b>x</b> when log <i>p</i>(<b>x</b>) is low. The source that asks whether deep generative models know what they don't know reports that it does not work reliably. Flows trained on one image dataset can assign higher likelihood to images from a different dataset than to their own test images; one pair it reports is a model trained on CIFAR-10 scoring SVHN images higher. Its analysis suggests that the likelihood is dominated by simple statistics of the inputs, such as how much the pixel values vary, rather than by their content. A related fact holds even for a standard Gaussian in high dimension: its density is largest at the origin, but almost all samples lie near the sphere of radius √<i>D</i>, so a point of very high density can be very atypical. A further source studies inputs perturbed on purpose to change a flow's likelihood: it analyses a linear flow on Gaussian data, reports that trained flows such as Glow and Real NVP are vulnerable to such perturbations, and finds that adversarial training improves their robustness.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>One affine coupling layer in the plane: <i>z</i><sub>1</sub> = <i>x</i><sub>1</sub>, <i>z</i><sub>2</sub> = <i>x</i><sub>2</sub> exp(<i>s</i>(<i>x</i><sub>1</sub>)) + <i>t</i>(<i>x</i><sub>1</sub>), with <i>s</i>(<i>x</i><sub>1</sub>) = <i>a</i> tanh(<i>x</i><sub>1</sub>) and <i>t</i>(<i>x</i><sub>1</sub>) = <i>b</i> sin(<i>x</i><sub>1</sub>). The faint square grid over [−2, 2]<sup>2</sup> is mapped to the solid curves. Vertical grid lines stay vertical, because <i>z</i><sub>1</sub> = <i>x</i><sub>1</sub>; along each of them the layer only stretches by exp(<i>s</i>) and shifts by <i>t</i>. The probe point and its image are marked, and the readouts give the Jacobian at the probe point and the resulting log-density under a standard normal base.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="flow-a">Scale amplitude <i>a</i> in <i>s</i>(<i>x</i><sub>1</sub>): <output for="flow-a" id="flow-a-out">0.8</output><input id="flow-a" type="range" min="-1.5" max="1.5" step="0.1" value="0.8"></label>
+<label for="flow-b">Shift amplitude <i>b</i> in <i>t</i>(<i>x</i><sub>1</sub>): <output for="flow-b" id="flow-b-out">0.5</output><input id="flow-b" type="range" min="-1.5" max="1.5" step="0.1" value="0.5"></label>
+<label for="flow-x1">Probe <i>x</i><sub>1</sub>: <output for="flow-x1" id="flow-x1-out">1</output><input id="flow-x1" type="range" min="-2" max="2" step="0.1" value="1"></label>
+<label for="flow-x2">Probe <i>x</i><sub>2</sub>: <output for="flow-x2" id="flow-x2-out">0.5</output><input id="flow-x2" type="range" min="-2" max="2" step="0.1" value="0.5"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="flow-identity">Identity layer</button><button type="button" id="flow-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--muted);--style:dashed">input grid in <b>x</b></li><li style="--swatch:var(--mint)">its image in <b>z</b></li><li style="--swatch:var(--warm)">probe <b>x</b> and its image <b>z</b></li></ul>
+<figure><svg id="flow-plot" role="img" aria-labelledby="flow-plot-title"><title id="flow-plot-title">A square grid and its image under an affine coupling layer</title></svg>
+<figcaption>Hollow marker: the probe point <b>x</b>; filled marker: <b>z</b> = <i>f</i>(<b>x</b>). Both use the same axes.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span><b>z</b> = <i>f</i>(<b>x</b>)</span><output id="flow-z">—</output></div>
+<div><span>Scale <i>s</i>(<i>x</i><sub>1</sub>) and shift <i>t</i>(<i>x</i><sub>1</sub>)</span><output id="flow-st">—</output></div>
+<div><span>Jacobian ∂<b>z</b>/∂<b>x</b></span><output id="flow-jac">—</output></div>
+<div><span>|det ∂<b>z</b>/∂<b>x</b>| = exp(<i>s</i>)</span><output id="flow-det">—</output></div>
+<div><span>log <i>p</i>(<b>x</b>) = log <i>N</i>(<b>z</b>; <b>0</b>, <i>I</i>) + <i>s</i></span><output id="flow-logp">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>A coupling in the plane with <i>s</i>(<i>x</i><sub>1</sub>) = 0.6<i>x</i><sub>1</sub> and <i>t</i>(<i>x</i><sub>1</sub>) = <i>x</i><sub>1</sub> − 0.8, at <b>x</b> = (0.5, 1), with a standard normal base.</p>
+<ol>
+<li>Scale and shift: <i>s</i> = 0.3 and <i>t</i> = −0.3.</li>
+<li>Forward: <b>z</b> = (0.5, 1 · e<sup>0.3</sup> − 0.3) ≈ (0.5, 1.0499).</li>
+<li>Jacobian: [1, 0; ∂<i>z</i><sub>2</sub>/∂<i>x</i><sub>1</sub>, e<sup>0.3</sup>], with ∂<i>z</i><sub>2</sub>/∂<i>x</i><sub>1</sub> = 0.6 · 1 · e<sup>0.3</sup> + 1 ≈ 1.8099. The determinant is e<sup>0.3</sup> ≈ 1.3499; the off-diagonal entry plays no part.</li>
+<li>Base log-density: log <i>N</i>(<b>z</b>; <b>0</b>, <i>I</i>) = −ln(2π) − ½(0.5<sup>2</sup> + 1.0499<sup>2</sup>) ≈ −1.8379 − 0.6761 = −2.5140.</li>
+<li>Data log-density: log <i>p</i>(<b>x</b>) = −2.5140 + 0.3 = −2.2140.</li>
+<li>Inverse: <i>x</i><sub>2</sub> = (1.0499 − (−0.3)) · e<sup>−0.3</sup> = e<sup>0.3</sup> · e<sup>−0.3</sup> = 1, as it should.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 20.</li>
+<li><a href="https://arxiv.org/abs/1605.08803">Density estimation using Real NVP (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1807.03039">Glow: Generative Flow with Invertible 1×1 Convolutions (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1810.09136">Do Deep Generative Models Know What They Don't Know? (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1911.08654">Adversarial Robustness of Flow-Based Generative Models (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="gans.html">Builds on: Generative adversarial networks</a><a rel="next" href="diffusion.html">Next: Diffusion models</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

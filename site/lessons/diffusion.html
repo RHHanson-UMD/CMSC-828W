@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diffusion models | Learning Lab</title><meta name="description" content="Diffusion models: the forward noising process and its closed form, training by noise prediction, reverse sampling, the score view, and latent-space and faster samplers, with an interactive figure of two-mode data being noised."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./diffusion.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#forward-process">The forward process</a><a href="#noise-prediction">Learning to reverse: noise prediction and sampling</a><a href="#score-view">The score view</a><a href="#faster-sampling">Latent diffusion and faster samplers</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Deep generative models</p><h1>Diffusion models</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A diffusion model destroys data gradually by adding Gaussian noise over many small steps, and learns to undo one step at a time. The noising process has no parameters and a closed form at every step; the learned part is a network that predicts the noise in a noisy input. Sampling starts from pure noise and runs the learned steps backwards. This page derives the closed form, the noise-prediction objective and the sampling rule, connects noise prediction to the score of the data density, and describes work that makes sampling faster or moves it into a learned latent space.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="forward-process"><h3>The forward process</h3>
+<p>Choose a variance schedule 0 &lt; <i>β</i><sub>1</sub> &lt; ⋯ &lt; <i>β</i><sub><i>T</i></sub> &lt; 1 and set <i>α</i><sub><i>t</i></sub> = 1 − <i>β</i><sub><i>t</i></sub> and <i>ᾱ</i><sub><i>t</i></sub> = <i>α</i><sub>1</sub><i>α</i><sub>2</sub>⋯<i>α</i><sub><i>t</i></sub>. Starting from a data point <b>x</b><sub>0</sub>, each step shrinks the signal slightly and adds noise:</p>
+<p class="eq"><i>q</i>(<b>x</b><sub><i>t</i></sub> | <b>x</b><sub><i>t</i>−1</sub>) = <i>N</i>(√<i>α</i><sub><i>t</i></sub> <b>x</b><sub><i>t</i>−1</sub>, <i>β</i><sub><i>t</i></sub><i>I</i>).</p>
+<p>Any number of steps compose into one Gaussian step:</p>
+<p class="eq"><i>q</i>(<b>x</b><sub><i>t</i></sub> | <b>x</b><sub>0</sub>) = <i>N</i>(√<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub>, (1 − <i>ᾱ</i><sub><i>t</i></sub>)<i>I</i>), &nbsp; that is, &nbsp; <b>x</b><sub><i>t</i></sub> = √<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub> + √(1 − <i>ᾱ</i><sub><i>t</i></sub>) <b>ε</b>, &nbsp; <b>ε</b> ∼ <i>N</i>(<b>0</b>, <i>I</i>).</p>
+<p>By induction: if <b>x</b><sub><i>t</i>−1</sub> = √<i>ᾱ</i><sub><i>t</i>−1</sub> <b>x</b><sub>0</sub> + (noise of variance 1 − <i>ᾱ</i><sub><i>t</i>−1</sub>), then <b>x</b><sub><i>t</i></sub> has mean √<i>α</i><sub><i>t</i></sub> √<i>ᾱ</i><sub><i>t</i>−1</sub> <b>x</b><sub>0</sub> = √<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub>, and its two independent noise terms add their variances, <i>α</i><sub><i>t</i></sub>(1 − <i>ᾱ</i><sub><i>t</i>−1</sub>) + <i>β</i><sub><i>t</i></sub> = 1 − <i>α</i><sub><i>t</i></sub><i>ᾱ</i><sub><i>t</i>−1</sub> = 1 − <i>ᾱ</i><sub><i>t</i></sub>. So training can jump to any <i>t</i> directly. The signal-to-noise ratio <i>ᾱ</i><sub><i>t</i></sub>/(1 − <i>ᾱ</i><sub><i>t</i></sub>) falls from very large to nearly 0; with the common linear schedule from <i>β</i><sub>1</sub> = 10<sup>−4</sup> to <i>β</i><sub><i>T</i></sub> = 0.02 over <i>T</i> = 1000 steps, <i>ᾱ</i><sub><i>T</i></sub> is about 4 × 10<sup>−5</sup>, so <b>x</b><sub><i>T</i></sub> is very close to <i>N</i>(<b>0</b>, <i>I</i>) whatever the data were.</p>
+</section>
+<section id="noise-prediction"><h3>Learning to reverse: noise prediction and sampling</h3>
+<p>Given <b>x</b><sub>0</sub>, the reverse of one step is again Gaussian, <i>q</i>(<b>x</b><sub><i>t</i>−1</sub> | <b>x</b><sub><i>t</i></sub>, <b>x</b><sub>0</sub>) = <i>N</i>(<b>μ̃</b><sub><i>t</i></sub>, <i>β̃</i><sub><i>t</i></sub><i>I</i>) with <i>β̃</i><sub><i>t</i></sub> = <i>β</i><sub><i>t</i></sub>(1 − <i>ᾱ</i><sub><i>t</i>−1</sub>)/(1 − <i>ᾱ</i><sub><i>t</i></sub>) and</p>
+<p class="eq"><b>μ̃</b><sub><i>t</i></sub> = (√<i>ᾱ</i><sub><i>t</i>−1</sub> <i>β</i><sub><i>t</i></sub>/(1 − <i>ᾱ</i><sub><i>t</i></sub>)) <b>x</b><sub>0</sub> + (√<i>α</i><sub><i>t</i></sub> (1 − <i>ᾱ</i><sub><i>t</i>−1</sub>)/(1 − <i>ᾱ</i><sub><i>t</i></sub>)) <b>x</b><sub><i>t</i></sub> = (1/√<i>α</i><sub><i>t</i></sub>)(<b>x</b><sub><i>t</i></sub> − (<i>β</i><sub><i>t</i></sub>/√(1 − <i>ᾱ</i><sub><i>t</i></sub>)) <b>ε</b>),</p>
+<p>where the second form substitutes <b>x</b><sub>0</sub> = (<b>x</b><sub><i>t</i></sub> − √(1 − <i>ᾱ</i><sub><i>t</i></sub>) <b>ε</b>)/√<i>ᾱ</i><sub><i>t</i></sub>. At sampling time <b>x</b><sub>0</sub>, and so <b>ε</b>, is unknown. A network <b>ε</b><sub><i>θ</i></sub>(<b>x</b><sub><i>t</i></sub>, <i>t</i>) is trained to predict it, and the learned reverse step uses the same formula with <b>ε</b><sub><i>θ</i></sub> in place of <b>ε</b>. Matching the learned steps to the true ones through the evidence lower bound gives a weighted sum of noise-prediction errors over <i>t</i>; the Denoising Diffusion Probabilistic Models source drops the weights and reports better samples with the simpler loss</p>
+<p class="eq"><i>L</i>(<i>θ</i>) = 𝔼<sub><i>t</i>, <b>x</b><sub>0</sub>, <b>ε</b></sub> ‖<b>ε</b> − <b>ε</b><sub><i>θ</i></sub>(√<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub> + √(1 − <i>ᾱ</i><sub><i>t</i></sub>) <b>ε</b>, <i>t</i>)‖<sup>2</sup>, &nbsp; <i>t</i> uniform on {1, …, <i>T</i>}.</p>
+<div class="pseudocode"><p>Training by noise prediction</p><ol>
+<li>Repeat until done: draw a data point <b>x</b><sub>0</sub>, a step <i>t</i> uniform on {1, …, <i>T</i>} and <b>ε</b> ∼ <i>N</i>(<b>0</b>, <i>I</i>).</li>
+<li>Form <b>x</b><sub><i>t</i></sub> = √<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub> + √(1 − <i>ᾱ</i><sub><i>t</i></sub>) <b>ε</b>.</li>
+<li>Take a gradient step <i>θ</i> ← <i>θ</i> − <i>η</i>∇<sub><i>θ</i></sub> ‖<b>ε</b> − <b>ε</b><sub><i>θ</i></sub>(<b>x</b><sub><i>t</i></sub>, <i>t</i>)‖<sup>2</sup>.</li></ol></div>
+<div class="pseudocode"><p>Ancestral sampling</p><ol>
+<li>Draw <b>x</b><sub><i>T</i></sub> ∼ <i>N</i>(<b>0</b>, <i>I</i>).</li>
+<li>For <i>t</i> = <i>T</i>, <i>T</i> − 1, …, 1:
+<ol><li>Draw <b>u</b> ∼ <i>N</i>(<b>0</b>, <i>I</i>) if <i>t</i> &gt; 1, else set <b>u</b> = <b>0</b>.</li>
+<li>Set <b>x</b><sub><i>t</i>−1</sub> = (1/√<i>α</i><sub><i>t</i></sub>)(<b>x</b><sub><i>t</i></sub> − (<i>β</i><sub><i>t</i></sub>/√(1 − <i>ᾱ</i><sub><i>t</i></sub>)) <b>ε</b><sub><i>θ</i></sub>(<b>x</b><sub><i>t</i></sub>, <i>t</i>)) + <i>σ</i><sub><i>t</i></sub><b>u</b>.</li></ol></li>
+<li>Return <b>x</b><sub>0</sub>.</li></ol></div>
+<p>The noise level <i>σ</i><sub><i>t</i></sub><sup>2</sup> is fixed, not learned; the same source tries <i>β</i><sub><i>t</i></sub> and <i>β̃</i><sub><i>t</i></sub> and reports similar results. Sampling needs <i>T</i> network evaluations, one per step.</p>
+</section>
+<section id="score-view"><h3>The score view</h3>
+<p>The <strong>score</strong> of a density is the gradient of its logarithm with respect to the input, ∇<sub><b>x</b></sub> log <i>p</i>(<b>x</b>). For one noising step from <b>x</b><sub>0</sub>,</p>
+<p class="eq">∇<sub><b>x</b><sub><i>t</i></sub></sub> log <i>q</i>(<b>x</b><sub><i>t</i></sub> | <b>x</b><sub>0</sub>) = −(<b>x</b><sub><i>t</i></sub> − √<i>ᾱ</i><sub><i>t</i></sub> <b>x</b><sub>0</sub>)/(1 − <i>ᾱ</i><sub><i>t</i></sub>) = −<b>ε</b>/√(1 − <i>ᾱ</i><sub><i>t</i></sub>).</p>
+<p>A regression onto this target, averaged over <b>x</b><sub>0</sub>, is minimized by the conditional mean of the target given <b>x</b><sub><i>t</i></sub>, and that conditional mean is the score of the noisy marginal <i>q</i><sub><i>t</i></sub>(<b>x</b>) = ∫ <i>q</i>(<b>x</b> | <b>x</b><sub>0</sub>) <i>p</i><sub>data</sub>(<b>x</b><sub>0</sub>) d<b>x</b><sub>0</sub> (denoising score matching). So a trained noise predictor is a scaled score estimate,</p>
+<p class="eq"><b>ε</b><sub><i>θ</i></sub>(<b>x</b>, <i>t</i>) ≈ −√(1 − <i>ᾱ</i><sub><i>t</i></sub>) ∇<sub><b>x</b></sub> log <i>q</i><sub><i>t</i></sub>(<b>x</b>),</p>
+<p>and each sampling step moves <b>x</b><sub><i>t</i></sub> up the gradient of the log-density of the noisy data, plus fresh noise. In the limit of many small steps the forward process becomes a stochastic differential equation, and sampling becomes the numerical solution of a reverse-time equation, stochastic or deterministic, that needs only the score.</p>
+</section>
+<section id="faster-sampling"><h3>Latent diffusion and faster samplers</h3>
+<p>Two costs drive later work: the dimension in which the diffusion runs, and the number of network evaluations per sample. The latent-space source trains a variational autoencoder and a score-based model on its latent codes together, so the diffusion runs in a smaller, smoother space, and reports both good samples and fewer evaluations. The denoising diffusion GAN source frames the problem as a trilemma between sample quality, coverage of the data's modes and sampling speed. It notes that the Gaussian form of each reverse step is accurate only for small steps, takes a few large steps instead, and models each large step's non-Gaussian distribution with a conditional GAN. The GENIE source treats sampling as solving a differential equation and uses a second-order solver; the extra derivative terms it needs come from a small additional network output trained by distillation, so that each step stays cheap.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Three thousand seeded points from an equal mixture of <i>N</i>(−2, 0.4<sup>2</sup>) and <i>N</i>(1.5, 0.6<sup>2</sup>) are noised to step <i>t</i> of the linear schedule above, <i>T</i> = 1000. Each point keeps its own noise draw <i>ε</i>, so moving the slider moves every point smoothly from its data value toward <i>ε</i>. The histogram shows <i>x</i><sub><i>t</i></sub>; the solid curve is the exact density of <i>x</i><sub><i>t</i></sub>, a mixture of <i>N</i>(√<i>ᾱ</i><sub><i>t</i></sub> <i>m</i>, <i>ᾱ</i><sub><i>t</i></sub><i>s</i><sup>2</sup> + 1 − <i>ᾱ</i><sub><i>t</i></sub>) over the two modes; the dashed curve is <i>N</i>(0, 1).</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="dif-t">Step <i>t</i>: <output for="dif-t" id="dif-t-out">100</output><input id="dif-t" type="range" min="0" max="1000" step="10" value="100"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="dif-new">New data</button><button type="button" id="dif-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--muted)">histogram of <i>x</i><sub><i>t</i></sub></li><li style="--swatch:var(--mint)">exact density of <i>x</i><sub><i>t</i></sub></li><li style="--swatch:var(--warm);--style:dashed"><i>N</i>(0, 1)</li></ul>
+<figure><svg id="dif-plot" role="img" aria-labelledby="dif-plot-title"><title id="dif-plot-title">Histogram of the noised two-mode data at the chosen step, with its exact density and the standard normal</title></svg>
+<figcaption>Early steps barely change the data; by about <i>t</i> = 500 the two modes have merged into one bump, and at <i>t</i> = 1000 the histogram matches <i>N</i>(0, 1).</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span><i>ᾱ</i><sub><i>t</i></sub></span><output id="dif-ab">—</output></div>
+<div><span>Signal scale √<i>ᾱ</i><sub><i>t</i></sub></span><output id="dif-signal">—</output></div>
+<div><span>Noise standard deviation √(1 − <i>ᾱ</i><sub><i>t</i></sub>)</span><output id="dif-noise">—</output></div>
+<div><span>Signal-to-noise ratio <i>ᾱ</i><sub><i>t</i></sub>/(1 − <i>ᾱ</i><sub><i>t</i></sub>)</span><output id="dif-snr">—</output></div>
+<div><span>Data seed</span><output id="dif-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<ol>
+<li>Two steps with <i>β</i><sub>1</sub> = 0.1 and <i>β</i><sub>2</sub> = 0.2: <i>α</i><sub>1</sub> = 0.9, <i>α</i><sub>2</sub> = 0.8 and <i>ᾱ</i><sub>2</sub> = 0.72, so <i>q</i>(<i>x</i><sub>2</sub> | <i>x</i><sub>0</sub>) = <i>N</i>(√0.72 <i>x</i><sub>0</sub>, 0.28).</li>
+<li>Check the variance step by step: after one step it is <i>β</i><sub>1</sub> = 0.1; after two, 0.8 · 0.1 + 0.2 = 0.28 = 1 − 0.72.</li>
+<li>At a step with <i>ᾱ</i><sub><i>t</i></sub> = 0.36, the signal scale is √0.36 = 0.6 and the noise standard deviation √0.64 = 0.8. From <i>x</i><sub>0</sub> = 2 with the draw <i>ε</i> = −0.5, <i>x</i><sub><i>t</i></sub> = 0.6 · 2 + 0.8 · (−0.5) = 0.8.</li>
+<li>Its signal-to-noise ratio is 0.36/0.64 = 0.5625. Knowing <i>x</i><sub>0</sub> = 2 as well, the noise is recovered exactly: (0.8 − 0.6 · 2)/0.8 = −0.5. The network sees only <i>x</i><sub><i>t</i></sub> and <i>t</i>, so the best it can do is the average of <i>ε</i> over all data points that could have produced <i>x</i><sub><i>t</i></sub>, which is what the training loss estimates.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2006.11239">Denoising Diffusion Probabilistic Models (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2106.05931">Score-based Generative Modeling in Latent Space (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2112.07804">Tackling the Generative Learning Trilemma with Denoising Diffusion GANs (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2210.05475">GENIE: Higher-Order Denoising Diffusion Solvers (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="flows.html">Builds on: Flow-based models</a><a rel="next" href="controllable-generation.html">Next: Density ratios and controllable generation</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

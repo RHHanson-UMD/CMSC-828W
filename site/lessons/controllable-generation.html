@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Density ratios and controllable generation | Learning Lab</title><meta name="description" content="Density ratios and controllable generation: estimating a density ratio with a classifier, the balanced-class rule r = D/(1 − D) and its prior correction, bridging distant distributions, and importance weighting to de-bias a generative model, with an interactive figure of a fitted ratio against the true one."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./controllable-generation.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#ratio-by-classification">Density ratios by classification</a><a href="#bridging">When the distributions are far apart</a><a href="#debiasing">Importance weighting and controllable generation</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Deep generative models</p><h1>Density ratios and controllable generation</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Many questions about two distributions need only the ratio of their densities, not either density. How much more likely is this sample under the data than under the model? How should a biased dataset be reweighted to match a reference? A binary classifier trained to tell samples of the two apart answers both: its odds are the density ratio, up to the ratio of the class sizes. This page derives that rule, explains why it breaks when the distributions are far apart and how bridging distributions help, and shows how the ratio corrects the bias of a generative model.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="ratio-by-classification"><h3>Density ratios by classification</h3>
+<p>Let <i>p</i> and <i>q</i> be two densities, say the data and a model, and suppose we have samples from each but no formula for either. Pool the samples, labelling those from <i>p</i> with <i>y</i> = 1 and those from <i>q</i> with <i>y</i> = 0, and let <i>π</i> = <i>P</i>(<i>y</i> = 1) be the share from <i>p</i>. By Bayes' rule the best classifier is</p>
+<p class="eq"><i>D</i>(<b>x</b>) = <i>P</i>(<i>y</i> = 1 | <b>x</b>) = <i>π</i> <i>p</i>(<b>x</b>) / (<i>π</i> <i>p</i>(<b>x</b>) + (1 − <i>π</i>) <i>q</i>(<b>x</b>)), &nbsp; so &nbsp; <i>D</i>(<b>x</b>)/(1 − <i>D</i>(<b>x</b>)) = (<i>π</i>/(1 − <i>π</i>)) · <i>p</i>(<b>x</b>)/<i>q</i>(<b>x</b>).</p>
+<p>Solving for the ratio gives the general rule, with a <strong>prior-ratio correction</strong> for the class sizes:</p>
+<p class="eq"><i>r</i>(<b>x</b>) = <i>p</i>(<b>x</b>)/<i>q</i>(<b>x</b>) = ((1 − <i>π</i>)/<i>π</i>) · <i>D</i>(<b>x</b>)/(1 − <i>D</i>(<b>x</b>)) = (<i>n</i><sub><i>q</i></sub>/<i>n</i><sub><i>p</i></sub>) · <i>D</i>(<b>x</b>)/(1 − <i>D</i>(<b>x</b>)),</p>
+<p>where <i>n</i><sub><i>p</i></sub> and <i>n</i><sub><i>q</i></sub> are the sample counts, so that <i>π</i> = <i>n</i><sub><i>p</i></sub>/(<i>n</i><sub><i>p</i></sub> + <i>n</i><sub><i>q</i></sub>). With <strong>balanced classes</strong>, <i>n</i><sub><i>p</i></sub> = <i>n</i><sub><i>q</i></sub> and <i>π</i> = ½, the correction is 1 and</p>
+<p class="eq"><i>r</i>(<b>x</b>) = <i>D</i>(<b>x</b>)/(1 − <i>D</i>(<b>x</b>)).</p>
+<p>For a logistic classifier <i>D</i>(<b>x</b>) = <i>σ</i>(<i>h</i>(<b>x</b>)), the log-odds are <i>h</i>(<b>x</b>), so log <i>r</i>(<b>x</b>) = <i>h</i>(<b>x</b>) + log(<i>n</i><sub><i>q</i></sub>/<i>n</i><sub><i>p</i></sub>). The rule needs the classifier to be close to the Bayes classifier, so its model class must be able to express the log ratio. For two Gaussians the log ratio is quadratic in <b>x</b> (linear if their covariances are equal), and logistic regression on the right features is exactly right. The same fact explains the optimal GAN discriminator, which is this classifier with <i>π</i> = ½.</p>
+</section>
+<section id="bridging"><h3>When the distributions are far apart</h3>
+<p>If <i>p</i> and <i>q</i> barely overlap, a classifier separates them almost perfectly from a few features, its outputs saturate near 0 and 1, and the ratio estimate in between, where few samples fall, can be badly wrong. One remedy is to bridge the gap with intermediate distributions <i>p</i> = <i>p</i><sub>0</sub>, <i>p</i><sub>1</sub>, …, <i>p</i><sub><i>K</i></sub> = <i>q</i> and multiply the ratios of neighbours, <i>p</i><sub>0</sub>/<i>p</i><sub><i>K</i></sub> = Π<sub><i>k</i></sub> <i>p</i><sub><i>k</i>−1</sub>/<i>p</i><sub><i>k</i></sub>, each of which is easier to estimate. The infinitesimal classification source takes this to the limit of a continuous path <i>p</i><sub><i>t</i></sub>: it estimates the rate of change ∂<sub><i>t</i></sub> log <i>p</i><sub><i>t</i></sub>(<b>x</b>) along the path and integrates it over <i>t</i> to get the log ratio. Another remedy works in a feature space. If <i>f</i> is invertible and both distributions are mapped through it, the Jacobian factors in the two densities are equal and cancel, so <i>p</i>(<b>x</b>)/<i>q</i>(<b>x</b>) = <i>p</i><sub><i>Z</i></sub>(<i>f</i>(<b>x</b>))/<i>q</i><sub><i>Z</i></sub>(<i>f</i>(<b>x</b>)). The featurized density ratio source uses a normalizing flow as <i>f</i>, chosen so that the two distributions overlap more in feature space, and estimates the ratio there.</p>
+</section>
+<section id="debiasing"><h3>Importance weighting and controllable generation</h3>
+<p>A density ratio turns samples from <i>q</i> into estimates about <i>p</i>: 𝔼<sub><i>p</i></sub>[<i>g</i>(<b>x</b>)] = 𝔼<sub><i>q</i></sub>[<i>r</i>(<b>x</b>) <i>g</i>(<b>x</b>)]. With estimated ratios and <i>n</i> samples <b>x</b><sup>(<i>i</i>)</sup> from <i>q</i>, the self-normalized estimate uses weights <i>w</i><sub><i>i</i></sub> = <i>r̂</i>(<b>x</b><sup>(<i>i</i>)</sup>)/Σ<sub><i>j</i></sub> <i>r̂</i>(<b>x</b><sup>(<i>j</i>)</sup>):</p>
+<p class="eq">𝔼<sub><i>p</i></sub>[<i>g</i>] ≈ Σ<sub><i>i</i></sub> <i>w</i><sub><i>i</i></sub> <i>g</i>(<b>x</b><sup>(<i>i</i>)</sup>), &nbsp;&nbsp; effective sample size (Σ<sub><i>i</i></sub> <i>r̂</i><sub><i>i</i></sub>)<sup>2</sup>/Σ<sub><i>i</i></sub> <i>r̂</i><sub><i>i</i></sub><sup>2</sup>.</p>
+<p>Self-normalizing means the unknown scale of <i>r̂</i> does not matter. When a few weights dominate, the effective sample size is small and the estimate unreliable. Resampling the <b>x</b><sup>(<i>i</i>)</sup> in proportion to <i>w</i><sub><i>i</i></sub> turns the generator's samples into approximate samples from <i>p</i>. The fair generative modeling source uses this to correct dataset bias: a small reference set is assumed unbiased, a large dataset is not, a classifier between the two gives importance weights, and the generative model is trained on the large dataset with those weights, so that its samples follow the reference distribution of a sensitive attribute more closely. Control can also come from conditioning: the transformer autoencoder source summarizes a given music performance, and optionally a melody, into an encoding and conditions a transformer decoder on it, so that generated music follows the style of the conditioning performance.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Samples from <i>p</i> = <i>N</i>(<i>m</i>, <i>s</i><sup>2</sup>) (label 1) and from <i>q</i> = <i>N</i>(0, 1) (label 0), 1000 in all, with a chosen share from <i>p</i>. A logistic classifier on the features (1, <i>x</i>, <i>x</i><sup>2</sup>) is fitted by Newton's method; the true log ratio is quadratic, so this model class contains it. The lower plot compares the true log ratio with the classifier's log-odds before and after the prior-ratio correction log(<i>n</i><sub><i>q</i></sub>/<i>n</i><sub><i>p</i></sub>). With an unbalanced share the uncorrected curve is shifted by that constant. The readouts reweight the samples from <i>q</i> to estimate the mean of <i>p</i>.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="dr-m">Mean <i>m</i> of <i>p</i>: <output for="dr-m" id="dr-m-out">1</output><input id="dr-m" type="range" min="0" max="3" step="0.1" value="1"></label>
+<label for="dr-s">Standard deviation <i>s</i> of <i>p</i>: <output for="dr-s" id="dr-s-out">1</output><input id="dr-s" type="range" min="0.6" max="1.4" step="0.05" value="1"></label>
+<label for="dr-pi">Share of samples from <i>p</i>: <output for="dr-pi" id="dr-pi-out">0.5</output><input id="dr-pi" type="range" min="0.1" max="0.9" step="0.1" value="0.5"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="dr-new">New samples</button><button type="button" id="dr-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)"><i>p</i>, labelled 1</li><li style="--swatch:var(--warm)"><i>q</i>, labelled 0</li><li style="--swatch:var(--ink)">true log <i>r</i></li><li style="--swatch:var(--violet)">fitted, corrected</li><li style="--swatch:var(--muted);--style:dashed">fitted log-odds, uncorrected</li></ul>
+<figure><svg id="dr-dens" role="img" aria-labelledby="dr-dens-title"><title id="dr-dens-title">The two densities and a strip of the seeded samples</title></svg>
+<figcaption>Curves: the two densities. Ticks at the top: samples from <i>p</i>; ticks at the bottom: samples from <i>q</i>.</figcaption></figure>
+<figure><svg id="dr-ratio" role="img" aria-labelledby="dr-ratio-title"><title id="dr-ratio-title">True and estimated log density ratio</title></svg>
+<figcaption>The fit is good where samples are plentiful and drifts in the tails, where few samples of either kind fall.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Samples <i>n</i><sub><i>p</i></sub>, <i>n</i><sub><i>q</i></sub></span><output id="dr-n">—</output></div>
+<div><span>Fitted <i>D</i>(<i>x</i>) at <i>x</i> = <i>m</i>/2, and <i>r̂</i> there</span><output id="dr-mid">—</output></div>
+<div><span>True <i>r</i> at <i>x</i> = <i>m</i>/2</span><output id="dr-true">—</output></div>
+<div><span>Mean of <i>p</i>, reweighted from <i>q</i></span><output id="dr-mean">—</output></div>
+<div><span>Effective sample size of the weights</span><output id="dr-ess">—</output></div>
+<div><span>Sample seed</span><output id="dr-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<ol>
+<li>A classifier trained on equal numbers from <i>p</i> and <i>q</i> outputs <i>D</i>(<b>x</b>) = 0.6 at some <b>x</b>. The density ratio there is 0.6/0.4 = 1.5.</li>
+<li>If instead <i>q</i> had supplied three times as many samples, <i>π</i> = ¼, the same output means <i>r</i> = (0.75/0.25) · 1.5 = 4.5: the classifier leans toward the larger class, and the correction undoes that.</li>
+<li>Take <i>p</i> = <i>N</i>(1, 1) and <i>q</i> = <i>N</i>(0, 1). Then log <i>r</i>(<i>x</i>) = −½(<i>x</i> − 1)<sup>2</sup> + ½<i>x</i><sup>2</sup> = <i>x</i> − ½, and the balanced Bayes classifier is <i>D</i>(<i>x</i>) = <i>σ</i>(<i>x</i> − ½). At <i>x</i> = 1.5, <i>D</i> = <i>σ</i>(1) ≈ 0.7311 and <i>D</i>/(1 − <i>D</i>) = e ≈ 2.718 = e<sup>1.5 − 0.5</sup>.</li>
+<li>Reweighting <i>q</i> recovers the mean of <i>p</i>: 𝔼<sub><i>q</i></sub>[<i>x</i> e<sup><i>x</i> − ½</sup>] = e<sup>−½</sup> 𝔼<sub><i>q</i></sub>[<i>x</i> e<sup><i>x</i></sup>] = e<sup>−½</sup> · e<sup>½</sup> = 1, using 𝔼[<i>X</i> e<sup><i>X</i></sup>] = e<sup>½</sup> for <i>X</i> ∼ <i>N</i>(0, 1).</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2111.11010">Density Ratio Estimation via Infinitesimal Classification (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2107.02212">Featurized Density Ratio Estimation (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1910.12008">Fair Generative Modeling via Weak Supervision (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1912.05537">Encoding Musical Style with Transformer Autoencoders (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="diffusion.html">Builds on: Diffusion models</a><a rel="next" href="../topics/min-max-optimization.html">Next: Min-max optimization and equilibria</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
