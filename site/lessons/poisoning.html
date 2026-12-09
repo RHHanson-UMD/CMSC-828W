@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Poisoning and backdoor attacks | Learning Lab</title><meta name="description" content="Attacks on the training data: backdoors, clean-label poisons, and partition-and-vote defenses whose vote margin certifies how many poisoned samples a prediction withstands, with an interactive figure."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./poisoning.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#threats">Poisoning, backdoors and clean labels</a><a href="#partition">Partition and vote</a><a href="#certificate">The certified count</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Robustness</p><h1>Poisoning and backdoor attacks</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">An attacker who can add or alter a few training samples can change what a network learns without touching any test input. This page describes the main kinds of poisoning, including backdoors and attacks whose poisons carry correct labels, and then a defense with a proof: split the training set into partitions, train one classifier on each, and let them vote. Because one poisoned sample can reach only one partition, the vote margin certifies how many poisoned samples a prediction can withstand.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="threats"><h3>Poisoning, backdoors and clean labels</h3>
+<p>The learner trains on a set <i>D</i> of <i>N</i> samples; the attacker inserts, deletes or alters a small number of them first. A <strong>targeted</strong> attack aims to misclassify one chosen test input; an <strong>indiscriminate</strong> attack lowers accuracy overall. A <strong>backdoor</strong> attack stamps a fixed trigger pattern onto some training inputs and labels them with a target class. The trained network behaves normally on clean inputs but sends any input carrying the trigger to the target class, so clean test accuracy does not reveal it.</p>
+<p>In a <strong>clean-label</strong> attack every poison keeps a label that looks correct to a person checking the data. One construction is feature collision: starting from a base input <b>x</b><sub>b</sub> of the class the attacker wants, find</p>
+<p class="eq"><b>p</b> = argmin<sub><b>x</b></sub> ‖<i>ϕ</i>(<b>x</b>) − <i>ϕ</i>(<b>x</b><sub>t</sub>)‖<sub>2</sub><sup>2</sup> + <i>β</i>‖<b>x</b> − <b>x</b><sub>b</sub>‖<sub>2</sub><sup>2</sup>,</p>
+<p>where <i>ϕ</i> is the network's feature map and <b>x</b><sub>t</sub> the target test input. The poison looks like the base and carries the base's label, but in feature space it sits on top of the target, so training on it moves the decision boundary past the target. A clean-label backdoor adds the trigger only to inputs that truly belong to the target class, after first making their natural content hard to classify, so the network has to lean on the trigger. Reported success rates of these attacks depend strongly on the training setup, so attacks and defenses need to be compared under one common protocol.</p>
+</section>
+<section id="partition"><h3>Partition and vote</h3>
+<p>A defense that holds for any learning algorithm splits the training set so that each sample influences only one model:</p>
+<div class="pseudocode"><p>Partition-and-vote classifier</p><ol>
+<li>Input: training set <i>D</i>, number of partitions <i>k</i>, a hash function <i>h</i> on samples, a deterministic learning algorithm.</li>
+<li>Put each sample <i>s</i> ∈ <i>D</i> in partition <i>h</i>(<i>s</i>) mod <i>k</i>.</li>
+<li>For <i>j</i> = 1, …, <i>k</i>, train a base classifier <i>f</i><sub><i>j</i></sub> on partition <i>j</i> alone.</li>
+<li>To classify <b>x</b>, count the votes <i>n</i><sub><i>c</i></sub>(<b>x</b>) = |{<i>j</i> : <i>f</i><sub><i>j</i></sub>(<b>x</b>) = <i>c</i>}| and return the class with the most votes, breaking ties towards the smaller class index.</li></ol></div>
+<p>Two choices make the bound work. The partition of a sample depends only on the sample itself, through the hash, so inserting or deleting one sample changes exactly one partition and leaves the others as they were. And each base classifier depends only on its own partition, so that change alters at most one classifier, and at most one vote.</p>
+</section>
+<section id="certificate"><h3>The certified count</h3>
+<p>Let <i>A</i> be the predicted class with <i>n</i><sub><i>A</i></sub> votes and <i>B</i> the runner-up with <i>n</i><sub><i>B</i></sub>. One poisoned sample changes at most one vote; the most damaging change moves a vote from <i>A</i> to <i>B</i> and shrinks the gap <i>n</i><sub><i>A</i></sub> − <i>n</i><sub><i>B</i></sub> by 2. So the prediction cannot change under any <i>r</i> insertions or deletions with</p>
+<p class="eq"><i>r</i> ≤ ⌊(<i>n</i><sub><i>A</i></sub> − <i>n</i><sub><i>B</i></sub>)/2⌋ &nbsp; when <i>A</i> wins a tie with <i>B</i>; &nbsp;&nbsp; <i>r</i> ≤ ⌊(<i>n</i><sub><i>A</i></sub> − <i>n</i><sub><i>B</i></sub> − 1)/2⌋ &nbsp; when <i>B</i> would win it,</p>
+<p>taking the smallest bound over all classes other than <i>A</i>. One more poisoned sample than this can flip the prediction, so the count is exact for this defense. Altering a sample is a deletion plus an insertion and counts twice. The certificate needs no assumption about the learning algorithm, but it has a price: with more partitions there are more votes to spend, but each base classifier sees fewer samples and is less accurate. Splitting the data into more, smaller buckets and training each classifier on several buckets (finite aggregation) improves the trade-off. A conjecture in the sources ties the limit to sample complexity: if a learner needs about <i>n</i> clean samples for the task, no defense can tolerate many more than about <i>N</i>/<i>n</i> poisoned samples, which partitions of about <i>n</i> samples each would roughly match.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Fifty base classifiers, one per partition, vote on a single test input; the votes are seeded. The slider adds poisoned samples in the worst way: each one changes a partition that votes for the prediction so that it votes for the runner-up. The prediction holds up to the certified count and flips one sample later.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="poi-m">Poisoned samples: <output for="poi-m" id="poi-m-out">0</output><input id="poi-m" type="range" min="0" max="25" step="1" value="0"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="poi-new">New votes</button><button type="button" id="poi-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">class A</li><li style="--swatch:var(--warm)">class B</li><li style="--swatch:var(--violet)">class C</li><li style="--swatch:var(--ink);--style:dashed">votes before poisoning</li></ul>
+<figure><svg id="poi-bars" role="img" aria-labelledby="poi-bars-title"><title id="poi-bars-title">Vote counts per class before and after poisoning</title></svg>
+<figcaption>Filled bars: votes after the poisoned samples. Dashed outlines: votes before them.</figcaption></figure>
+<figure><svg id="poi-grid" role="img" aria-labelledby="poi-grid-title"><title id="poi-grid-title">The fifty partitions coloured by their vote, poisoned partitions outlined</title></svg>
+<figcaption>One square per partition, coloured by its classifier's vote. Squares with a heavy outline are partitions reached by a poisoned sample.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Votes before poisoning</span><output id="poi-counts">—</output></div>
+<div><span>Gap, top minus runner-up</span><output id="poi-gap">—</output></div>
+<div><span>Certified count</span><output id="poi-cert">—</output></div>
+<div><span>Prediction after poisoning</span><output id="poi-pred">—</output></div>
+<div><span>Vote seed</span><output id="poi-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Forty partitions vote 22 for class A, 12 for B and 6 for C. Ties go to the smaller class index, so A wins a tie with B or C.</p>
+<ol>
+<li>The prediction is A. Against B the bound is ⌊(22 − 12)/2⌋ = 5; against C it is ⌊(22 − 6)/2⌋ = 8. The certified count is the smaller, 5.</li>
+<li>Five poisoned samples, each moving a vote from A to B, give 17 to 17: a tie, which A wins. The prediction stands.</li>
+<li>A sixth gives 16 to 18, and B wins. So 5 is exact.</li>
+<li>If instead B had the 22 votes and A the 12, A would win a tie, and the bound would be ⌊(22 − 12 − 1)/2⌋ = 4: after five changes, 17 to 17 already goes to A.</li>
+<li>Counting each altered sample as two changes, five changes cover two altered samples.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1804.00792">Poison Frogs! Targeted Clean-Label Poisoning Attacks on Neural Networks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1912.02771">Label-Consistent Backdoor Attacks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2006.12557">Just How Toxic is Data Poisoning? A Unified Benchmark for Backdoor and Data Poisoning Attacks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2006.14768">Deep Partition Aggregation: Provable Defense against General Poisoning Attacks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2202.02628">Improved Certified Defenses against Data Poisoning with (Deterministic) Finite Aggregation (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2208.03309">Lethal Dose Conjecture on Data Poisoning (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="certified-defenses.html">Builds on: Provable defenses</a><a rel="next" href="../topics/domain-adaptation.html">Next: Domain adaptation</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

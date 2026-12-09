@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Provable defenses | Learning Lab</title><meta name="description" content="Certified robustness: what a certificate guarantees, the randomized-smoothing radius from the inverse normal distribution function, a deterministic l1 certificate from uniform noise, and threats beyond norm balls, with an interactive figure."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./certified-defenses.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#certificates">Certificates and empirical defenses</a><a href="#randomized-smoothing">Gaussian randomized smoothing</a><a href="#l1-smoothing">Uniform noise and a deterministic ℓ1 certificate</a><a href="#non-lp-threats">Threats beyond ℓp balls</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Robustness</p><h1>Provable defenses</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">An empirical defense is only as good as the attacks it has been tested against. A certified defense instead proves, for each input, that no perturbation in a stated set changes the prediction. This page explains what such a certificate guarantees, derives the certificate of Gaussian randomized smoothing, <i>R</i> = <i>σΦ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>), shows how uniform noise gives an ℓ<sub>1</sub> certificate that can be computed exactly, and looks at threats that no ℓ<sub>p</sub> ball describes.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="certificates"><h3>Certificates and empirical defenses</h3>
+<p>A <strong>robustness certificate</strong> for a classifier <i>g</i> at an input <b>x</b> is a proof that <i>g</i>(<b>x</b> + <b>δ</b>) = <i>g</i>(<b>x</b>) for every <b>δ</b> with ‖<b>δ</b>‖<sub><i>p</i></sub> ≤ <i>R</i>. It covers every attack in the set, including ones not yet invented, but nothing outside it. The <strong>certified accuracy</strong> at radius <i>r</i> is the fraction of test points that are classified correctly and certified with <i>R</i> ≥ <i>r</i>; it is a lower bound on the accuracy under any attack of size <i>r</i>. Accuracy under a particular attack is an upper bound, which a stronger attack can lower. Exact verification of a ReLU network is NP-hard in general, and sound bounds propagated layer by layer become loose for large networks. Smoothing takes another route: it changes the classifier so that its certificate is easy to compute.</p>
+</section>
+<section id="randomized-smoothing"><h3>Gaussian randomized smoothing</h3>
+<p>From any base classifier <i>f</i>, define the <strong>smoothed classifier</strong></p>
+<p class="eq"><i>g</i>(<b>x</b>) = argmax<sub><i>c</i></sub> <i>P</i>(<i>f</i>(<b>x</b> + <b>ε</b>) = <i>c</i>), &nbsp;&nbsp; <b>ε</b> ∼ N(<b>0</b>, <i>σ</i><sup>2</sup><b>I</b>).</p>
+<p>If the top class <i>A</i> has probability at least <i>p</i><sub><i>A</i></sub> &gt; ½ at <b>x</b>, then <i>g</i>(<b>x</b> + <b>δ</b>) = <i>A</i> for every ‖<b>δ</b>‖<sub>2</sub> &lt; <i>R</i> with</p>
+<p class="eq"><i>R</i> = <i>σ</i> <i>Φ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>), &nbsp;&nbsp; or, if the runner-up's probability is at most <i>p</i><sub><i>B</i></sub>, &nbsp; <i>R</i> = (<i>σ</i>/2)(<i>Φ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>) − <i>Φ</i><sup>−1</sup>(<i>p</i><sub><i>B</i></sub>)).</p>
+<p><strong>Why this radius.</strong> Among all base classifiers that give <i>A</i> with probability <i>p</i><sub><i>A</i></sub> at <b>x</b>, the one whose probability of <i>A</i> drops fastest when the input moves by <b>δ</b> is a half-space: with <b>u</b> = <b>δ</b>/‖<b>δ</b>‖<sub>2</sub>, <i>f</i>(<b>z</b>) = <i>A</i> exactly when <b>u</b> · (<b>z</b> − <b>x</b>) ≤ <i>σΦ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>) (this is the Neyman–Pearson lemma for two Gaussians). Since <b>u</b> · <b>ε</b> ∼ N(0, <i>σ</i><sup>2</sup>), its probability of <i>A</i> at <b>x</b> + <b>δ</b> is <i>Φ</i>(<i>Φ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>) − ‖<b>δ</b>‖<sub>2</sub>/<i>σ</i>), which stays above ½ exactly while ‖<b>δ</b>‖<sub>2</sub> &lt; <i>σΦ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>). Every other base classifier does at least as well.</p>
+<p>In practice <i>p</i><sub><i>A</i></sub> is not known; it is bounded from below by sampling:</p>
+<div class="pseudocode"><p>Certify a prediction of the smoothed classifier</p><ol>
+<li>Input: base classifier <i>f</i>, input <b>x</b>, noise level <i>σ</i>, sample sizes <i>n</i><sub>0</sub> and <i>n</i>, failure probability <i>α</i>.</li>
+<li>Draw <i>n</i><sub>0</sub> noisy copies <b>x</b> + <b>ε</b>; let <i>A</i> be the class <i>f</i> returns most often.</li>
+<li>Draw <i>n</i> fresh noisy copies; let <i>k</i> be the number on which <i>f</i> returns <i>A</i>.</li>
+<li>From <i>k</i> and <i>n</i>, compute a lower confidence bound <i>p̲</i><sub><i>A</i></sub> that holds with probability at least 1 − <i>α</i>.</li>
+<li>If <i>p̲</i><sub><i>A</i></sub> &gt; ½, return <i>A</i> with radius <i>σΦ</i><sup>−1</sup>(<i>p̲</i><sub><i>A</i></sub>); otherwise abstain.</li></ol></div>
+<p>The guarantee is about <i>g</i>, not <i>f</i>, and holds with probability at least 1 − <i>α</i> over the sampling. Fresh samples in step 3 keep the choice of <i>A</i> from biasing the bound. Larger <i>σ</i> allows larger radii but makes <i>f</i> classify noisier inputs, which lowers <i>p</i><sub><i>A</i></sub>, so base classifiers are trained on noisy inputs. The source uses an exact binomial confidence bound; the figure uses the simpler, looser Hoeffding bound <i>p̲</i><sub><i>A</i></sub> = <i>k</i>/<i>n</i> − √(ln(1/<i>α</i>)/(2<i>n</i>)).</p>
+</section>
+<section id="l1-smoothing"><h3>Uniform noise and a deterministic ℓ<sub>1</sub> certificate</h3>
+<p>Gaussian noise matches the ℓ<sub>2</sub> ball. For ℓ<sub>1</sub>, smooth with noise that is uniform on [−<i>λ</i>, <i>λ</i>] in each coordinate. A coupling argument gives the radius. Let the base classifier see each coordinate only through a code: which cell, of a grid of width 2<i>λ</i> shifted by a uniform random offset, the coordinate falls in. Moving coordinate <i>i</i> by |<i>δ</i><sub><i>i</i></sub>| ≤ 2<i>λ</i> changes its cell with probability |<i>δ</i><sub><i>i</i></sub>|/(2<i>λ</i>), and if no cell changes, the base classifier's input, and so its output, is the same. By the union bound the probability of <i>A</i> drops by at most ‖<b>δ</b>‖<sub>1</sub>/(2<i>λ</i>), so it stays above ½ while</p>
+<p class="eq">‖<b>δ</b>‖<sub>1</sub> &lt; <i>R</i><sub>1</sub> = <i>λ</i>(2<i>p</i><sub><i>A</i></sub> − 1).</p>
+<p>The union bound uses only that each coordinate's offset is uniform, not that the offsets are independent, so a single random offset shared by all coordinates gives the same certificate. On inputs quantized to finitely many levels, such as 8-bit pixels, only finitely many offsets give different codes; evaluating <i>f</i> on all of them gives <i>p</i><sub><i>A</i></sub> exactly. The certificate is then deterministic: no sampling and no failure probability.</p>
+</section>
+<section id="non-lp-threats"><h3>Threats beyond ℓ<sub><i>p</i></sub> balls</h3>
+<p>Every certificate above is tied to a norm. Many perturbations that leave an image looking the same are far away in every ℓ<sub><i>p</i></sub> norm: a small rotation or shift, a change of colour balance, a slight warp. One response is to measure closeness with a perceptual distance <i>d</i>(<b>x</b>, <b>x</b>′) = ‖<i>ϕ</i>(<b>x</b>) − <i>ϕ</i>(<b>x</b>′)‖<sub>2</sub>, where <i>ϕ</i> stacks normalized internal activations of a fixed network, and to attack and train within a <i>d</i>-ball. Training against this single perceptual threat improves robustness to several threat types not seen during training. That defense is evaluated empirically: certificates for sets defined by a learned distance are much harder to obtain than for norm balls.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A one-dimensional smoothed classifier at the input <i>x</i><sub>0</sub> = 0. For the chosen <i>p</i><sub><i>A</i></sub>, the base classifier is the worst case from the argument above: class <i>A</i> on <i>x</i> ≤ <i>t</i> and class <i>B</i> beyond, with <i>t</i> = <i>σΦ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>). The smoothed probability of <i>A</i> at <i>x</i> is <i>Φ</i>((<i>t</i> − <i>x</i>)/<i>σ</i>), and it crosses ½ exactly at <i>x</i> = <i>R</i>. A seeded Monte Carlo run of 1000 noisy copies estimates <i>p</i><sub><i>A</i></sub> and certifies a smaller radius from its Hoeffding lower bound at <i>α</i> = 0.001.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="cert-sigma">Noise level <i>σ</i>: <output for="cert-sigma" id="cert-sigma-out">0.5</output><input id="cert-sigma" type="range" min="0.1" max="1" step="0.05" value="0.5"></label>
+<label for="cert-pa">Probability of class <i>A</i>, <i>p</i><sub><i>A</i></sub>: <output for="cert-pa" id="cert-pa-out">0.84</output><input id="cert-pa" type="range" min="0.51" max="0.99" step="0.01" value="0.84"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="cert-new">New draws</button><button type="button" id="cert-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">smoothed probability of <i>A</i></li><li style="--swatch:var(--muted)">noise density at <i>x</i><sub>0</sub> (rescaled)</li><li style="--swatch:var(--violet)">certified interval, exact <i>p</i><sub><i>A</i></sub></li><li style="--swatch:var(--warm)">certified interval, Monte Carlo bound</li></ul>
+<figure><svg id="cert-plot" role="img" aria-labelledby="cert-plot-title"><title id="cert-plot-title">Smoothed class probability around a one-dimensional decision threshold, with the certified interval</title></svg>
+<figcaption>Tinted background: the base classifier, class <i>A</i> left of the vertical line and <i>B</i> right of it. Filled area: the noise mass on <i>A</i>, which is <i>p</i><sub><i>A</i></sub>. Dashed line: probability ½. Dot: the input <i>x</i><sub>0</sub>.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span><i>Φ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>)</span><output id="cert-inv">—</output></div>
+<div><span>Certified radius <i>R</i> = <i>σΦ</i><sup>−1</sup>(<i>p</i><sub><i>A</i></sub>)</span><output id="cert-r">—</output></div>
+<div><span>Draws giving <i>A</i></span><output id="cert-mc">—</output></div>
+<div><span>Hoeffding lower bound on <i>p</i><sub><i>A</i></sub></span><output id="cert-low">—</output></div>
+<div><span>Radius from the bound</span><output id="cert-rmc">—</output></div>
+<div><span>Draw seed</span><output id="cert-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<ol>
+<li>With <i>σ</i> = 0.25 and <i>p</i><sub><i>A</i></sub> = 0.975: <i>Φ</i><sup>−1</sup>(0.975) ≈ 1.95996, so <i>R</i> = 0.25 · 1.95996 ≈ 0.490.</li>
+<li>With <i>σ</i> = 1, <i>p</i><sub><i>A</i></sub> = 0.9 and a runner-up bounded by <i>p</i><sub><i>B</i></sub> = 0.05: <i>R</i> = ½(1.28155 − (−1.64485)) ≈ 1.463. Using only <i>p</i><sub><i>B</i></sub> ≤ 1 − <i>p</i><sub><i>A</i></sub> = 0.1 would give <i>Φ</i><sup>−1</sup>(0.9) ≈ 1.282.</li>
+<li>Sampling: 900 of <i>n</i> = 1000 noisy copies give <i>A</i>, and <i>α</i> = 0.001. Then √(ln 1000/2000) ≈ 0.0588, so <i>p̲</i><sub><i>A</i></sub> ≈ 0.9 − 0.0588 = 0.8412, and with <i>σ</i> = 0.25 the certified radius is 0.25 · <i>Φ</i><sup>−1</sup>(0.8412) ≈ 0.250, less than the 0.25 · 1.28155 ≈ 0.320 that an exactly known <i>p</i><sub><i>A</i></sub> = 0.9 would certify.</li>
+<li>Uniform noise with <i>λ</i> = 0.5 and <i>p</i><sub><i>A</i></sub> = 0.9 certifies ‖<b>δ</b>‖<sub>1</sub> &lt; 0.5 · (2 · 0.9 − 1) = 0.4.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1902.02918">Certified Adversarial Robustness via Randomized Smoothing (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2103.10834">Improved, Deterministic Smoothing for L1 Certified Robustness (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2006.12655">Perceptual Adversarial Robustness: Defense Against Unseen Threat Models (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="adversarial-robustness.html">Builds on: Adversarial attacks and defenses</a><a rel="next" href="poisoning.html">Next: Poisoning and backdoor attacks</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

@@ -24,7 +24,7 @@ function section(page,id){
  return null;
 }
 
-test('there are lesson pages to check',()=>assert.ok(lessons.length>=8));
+test('there are lesson pages to check',()=>assert.ok(lessons.length>=11));
 
 for(const t of lessons){
  const href=`lessons/${t.id}.html`,page=files.get(href);
