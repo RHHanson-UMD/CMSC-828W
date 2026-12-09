@@ -230,6 +230,39 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "contrastive-steps-on-the-circle",
+      "page": "lessons/self-supervised.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/self-supervised-model.mjs (pure, seeded where random) drawn by site/lessons/self-supervised.js",
+      "illustrates": "Two views of each of six items as seeded unit vectors in the plane, moved by gradient steps on the mean InfoNCE loss with a temperature and step size, with the loss and the mean positive and negative cosine similarities.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "target-sample-cost-with-a-shared-representation",
+      "page": "lessons/multitask-representation.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/multitask-representation-model.mjs (pure, seeded where random) drawn by site/lessons/multitask-representation.js",
+      "illustrates": "A seeded linear multi-task simulation: the target task's excess risk against its number of samples for least squares on the raw inputs, on a representation learned from source tasks, and on the true representation, with the subspace error of the learned representation.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "prototype-classifier-regions",
+      "page": "lessons/meta-learning.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/meta-learning-model.mjs (pure, seeded where random) drawn by site/lessons/meta-learning.js",
+      "illustrates": "A three-way few-shot task in the plane: seeded and user-added support points, class prototypes as class means, nearest-prototype regions in squared Euclidean distance, and accuracy on a seeded query set.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

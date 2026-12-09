@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meta-learning | Learning Lab</title><meta name="description" content="Meta-learning: few-shot tasks with support and query sets, the MAML inner and outer steps and their first-order variants, prototypical networks, and convex-solver heads, with an interactive prototype classifier you can add support points to."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./meta-learning.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#episodes">Tasks, support sets and query sets</a><a href="#maml">MAML and its first-order variants</a><a href="#prototypes">Prototypical networks</a><a href="#convex-heads">Convex solvers as heads</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Representation learning</p><h1>Meta-learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Meta-learning trains on many small tasks so that a new task can be learned from a handful of examples. This page sets up the few-shot problem, then covers two families of methods. Gradient-based methods, MAML and its first-order variants, learn an initialization from which a few gradient steps adapt well. Metric-based methods, prototypical networks, learn an embedding in which a new class is represented by the mean of its few examples. A last section describes replacing the prototype rule with a small convex solver. The figure is a prototype classifier you can add points to.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="episodes"><h3>Tasks, support sets and query sets</h3>
+<p>Tasks 𝒯 are drawn from a distribution <i>p</i>(𝒯). In few-shot classification a task picks <i>N</i> classes and gives a <strong>support set</strong> <i>S</i> of <i>K</i> labelled examples per class (an <i>N</i>-way <i>K</i>-shot task) and a <strong>query set</strong> <i>Q</i> of further examples of the same classes. A method adapts to the task using <i>S</i> and is judged by its loss <i>L</i><sub><i>Q</i></sub> on <i>Q</i>. Meta-training repeats this over many sampled tasks, called episodes, and updates whatever is shared across tasks (an initialization, an embedding) so that adaptation works well; meta-testing uses tasks whose classes never appeared in meta-training.</p>
+</section>
+<section id="maml"><h3>MAML and its first-order variants</h3>
+<p>Model-Agnostic Meta-Learning (MAML) learns initial parameters <i>θ</i> such that one or a few gradient steps on a task's support loss give good parameters for that task. One inner step is</p>
+<p class="eq"><i>θ</i>′ = <i>θ</i> − <i>α</i>∇<sub><i>θ</i></sub><i>L</i><sub><i>S</i></sub>(<i>θ</i>),</p>
+<p>and the outer update moves <i>θ</i> to lower the query loss <em>after</em> adaptation, summed over a batch of tasks.</p>
+<div class="pseudocode"><p>MAML with one inner step</p><ol>
+<li>Input: task distribution <i>p</i>(𝒯); inner step size <i>α</i>; outer step size <i>η</i>; initial <i>θ</i>.</li>
+<li>Repeat:
+<ol><li>Sample tasks 𝒯<sub>1</sub>, …, 𝒯<sub><i>B</i></sub> ∼ <i>p</i>(𝒯), each with a support set <i>S</i><sub><i>i</i></sub> and a query set <i>Q</i><sub><i>i</i></sub>.</li>
+<li>For each <i>i</i>: <i>θ</i>′<sub><i>i</i></sub> ← <i>θ</i> − <i>α</i>∇<sub><i>θ</i></sub><i>L</i><sub><i>S</i><sub><i>i</i></sub></sub>(<i>θ</i>).</li>
+<li><i>θ</i> ← <i>θ</i> − <i>η</i>∇<sub><i>θ</i></sub> Σ<sub><i>i</i></sub> <i>L</i><sub><i>Q</i><sub><i>i</i></sub></sub>(<i>θ</i>′<sub><i>i</i></sub>).</li></ol></li>
+<li>Return <i>θ</i>.</li></ol></div>
+<p>The outer gradient differentiates through the inner step. By the chain rule, ∇<sub><i>θ</i></sub><i>L</i><sub><i>Q</i></sub>(<i>θ</i>′) = (<i>I</i> − <i>α</i>∇<sup>2</sup><i>L</i><sub><i>S</i></sub>(<i>θ</i>)) ∇<i>L</i><sub><i>Q</i></sub>(<i>θ</i>′), which involves the Hessian of the support loss, used through Hessian–vector products. <strong>First-order MAML</strong> drops that factor and uses ∇<i>L</i><sub><i>Q</i></sub>(<i>θ</i>′), the query gradient at the adapted parameters. <strong>Reptile</strong>, from the paper On First-Order Meta-Learning Algorithms, needs no query split in its update: it runs several steps of stochastic gradient descent on one task starting from <i>θ</i>, reaching <i>θ̃</i>, and then moves the initialization toward the result, <i>θ</i> ← <i>θ</i> + <i>ε</i>(<i>θ̃</i> − <i>θ</i>). That paper analyses both first-order methods with a Taylor expansion in the inner step size and argues that, to leading order, their updates contain the same two kinds of terms as MAML's: one that lowers the expected task loss and one that favours parameters where gradients from different batches of the same task agree, which helps a few steps generalize within the task. The MAML paper writes the outer step size as <i>β</i> and the Reptile paper writes its own symbols for the parameters; this page uses <i>η</i> for the outer step size, as for gradient descent elsewhere on this site.</p>
+</section>
+<section id="prototypes"><h3>Prototypical networks</h3>
+<p>Prototypical Networks for Few-shot Learning learns an embedding <i>f</i><sub><i>θ</i></sub> and represents each class <i>n</i> of a task by its <strong>prototype</strong>, the mean embedded support point of that class:</p>
+<p class="eq"><b>c</b><sub><i>n</i></sub> = (1/|<i>S</i><sub><i>n</i></sub>|) Σ<sub>(<b>x</b>, <i>y</i>) ∈ <i>S</i><sub><i>n</i></sub></sub> <i>f</i><sub><i>θ</i></sub>(<b>x</b>), &nbsp; <i>p</i>(<i>y</i> = <i>n</i> | <b>x</b>) = exp(−‖<i>f</i><sub><i>θ</i></sub>(<b>x</b>) − <b>c</b><sub><i>n</i></sub>‖<sup>2</sup>) / Σ<sub><i>m</i></sub> exp(−‖<i>f</i><sub><i>θ</i></sub>(<b>x</b>) − <b>c</b><sub><i>m</i></sub>‖<sup>2</sup>).</p>
+<p>A point is assigned to the class of the nearest prototype in squared Euclidean distance, and <i>θ</i> is trained episodically by minimizing −log <i>p</i>(<i>y</i> | <b>x</b>) on query points. Adapting to a new task costs only averages; no gradient step is taken. Expanding the square, −‖<b>f</b> − <b>c</b><sub><i>n</i></sub>‖<sup>2</sup> = 2<b>c</b><sub><i>n</i></sub><sup>⊤</sup><b>f</b> − ‖<b>c</b><sub><i>n</i></sub>‖<sup>2</sup> − ‖<b>f</b>‖<sup>2</sup>, and the last term is the same for every class, so the rule is a linear classifier in the embedding with weights 2<b>c</b><sub><i>n</i></sub> and biases −‖<b>c</b><sub><i>n</i></sub>‖<sup>2</sup>: the boundary between two classes is the perpendicular bisector of their prototypes. The paper relates the choice of squared Euclidean distance to Bregman divergences, for which the mean is the best single representative of a cluster, and reports that it works better than cosine distance in its experiments.</p>
+</section>
+<section id="convex-heads"><h3>Convex solvers as heads</h3>
+<p>The nearest-prototype rule is one fixed way to turn support embeddings into a classifier. Meta-Learning with Differentiable Convex Optimization replaces it by a linear classifier trained on the support embeddings by solving a convex problem, such as a multi-class support vector machine or ridge regression. The fitted weights are a function of the embeddings, and the embedding is trained through them: the gradient of the query loss with respect to <i>θ</i> is obtained by implicitly differentiating the optimality conditions of the convex problem, without unrolling the solver. Solving the problem in its dual form makes the cost depend on the number of support examples, which is small in the few-shot setting, rather than on the embedding dimension. The paper reports better few-shot accuracy than with nearest-prototype heads on image benchmarks, at a modest extra cost.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A three-way few-shot task in the plane, where the embedding is the identity, so each point is its own feature vector. The seeded support set has the chosen number of points per class; the large outlined marks are the prototypes, the class means; the shading shows the class of the nearest prototype at each place; the small hollow marks are a seeded query set of 30 points per class, used for the accuracy readout. Click in the plot to add a support point of the chosen class, or type its coordinates and press Add point.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="ml-shots">Sampled support points per class: <output for="ml-shots" id="ml-shots-out">2</output><input id="ml-shots" type="range" min="1" max="5" step="1" value="2"></label>
+<label for="ml-class">Class of added points <select id="ml-class"><option value="0">A (circles)</option><option value="1">B (squares)</option><option value="2">C (triangles)</option></select></label>
+<label for="ml-x"><i>x</i><sub>1</sub> of a new point (−4 to 4) <input id="ml-x" type="number" min="-4" max="4" step="0.1" value="0" inputmode="decimal"></label>
+<label for="ml-y"><i>x</i><sub>2</sub> of a new point (−4 to 4) <input id="ml-y" type="number" min="-4" max="4" step="0.1" value="0" inputmode="decimal"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="ml-add">Add point</button><button type="button" id="ml-undo">Remove last added</button><button type="button" id="ml-new">New sample</button><button type="button" id="ml-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">class A</li><li style="--swatch:var(--warm)">class B</li><li style="--swatch:var(--violet)">class C</li></ul>
+<figure><svg id="ml-plot" role="img" aria-labelledby="ml-plot-title"><title id="ml-plot-title">Support points, class prototypes and nearest-prototype regions of a three-way few-shot task</title></svg>
+<figcaption>Both axes use the same scale. Filled marks are support points; those with a dark outline were added. Circles are class A, squares class B and triangles class C.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Prototype A</span><output id="ml-proto-0">—</output></div>
+<div><span>Prototype B</span><output id="ml-proto-1">—</output></div>
+<div><span>Prototype C</span><output id="ml-proto-2">—</output></div>
+<div><span>Query accuracy</span><output id="ml-acc">—</output></div>
+<div><span>Support points</span><output id="ml-count">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>First, one MAML step on scalar quadratics: support loss <i>L</i><sub><i>S</i></sub>(<i>θ</i>) = (<i>θ</i> − 3)<sup>2</sup>, query loss <i>L</i><sub><i>Q</i></sub>(<i>θ</i>) = (<i>θ</i> − 3.5)<sup>2</sup>, <i>α</i> = 0.1 and <i>θ</i> = 1.</p>
+<ol>
+<li>Inner step: <i>L</i><sub><i>S</i></sub>′(1) = 2(1 − 3) = −4, so <i>θ</i>′ = 1 − 0.1 · (−4) = 1.4.</li>
+<li>Query gradient at the adapted point: <i>L</i><sub><i>Q</i></sub>′(1.4) = 2(1.4 − 3.5) = −4.2. This is the first-order MAML gradient.</li>
+<li>Full MAML gradient: (1 − <i>α</i><i>L</i><sub><i>S</i></sub>″) · (−4.2) = (1 − 0.1 · 2) · (−4.2) = −3.36. Since <i>θ</i>′ = 0.8<i>θ</i> + 0.6 here, <i>L</i><sub><i>Q</i></sub>(<i>θ</i>′) = (0.8<i>θ</i> − 2.9)<sup>2</sup>, whose derivative at <i>θ</i> = 1 is 1.6 · (0.8 − 2.9) = −3.36.</li>
+</ol>
+<p>Second, a two-way task with support points (0, 0) and (2, 0) in class A and (0, 3) and (2, 5) in class B, and a query point (2, 1).</p>
+<ol>
+<li>Prototypes: <b>c</b><sub>A</sub> = (1, 0) and <b>c</b><sub>B</sub> = (1, 4).</li>
+<li>Squared distances from (2, 1): to <b>c</b><sub>A</sub>, 1<sup>2</sup> + 1<sup>2</sup> = 2; to <b>c</b><sub>B</sub>, 1<sup>2</sup> + 3<sup>2</sup> = 10. The query is assigned to class A.</li>
+<li>Probability: <i>p</i>(A) = e<sup>−2</sup> / (e<sup>−2</sup> + e<sup>−10</sup>) = 1/(1 + e<sup>−8</sup>) ≈ 0.99966.</li>
+<li>Check with the linear form: 2<b>c</b><sup>⊤</sup><b>x</b> − ‖<b>c</b>‖<sup>2</sup> is 4 − 1 = 3 for A and 2 · (2 + 4) − 17 = −5 for B; the difference 8 matches 10 − 2.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1703.03400">Model-Agnostic Meta-Learning for Fast Adaptation of Deep Networks (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1803.02999">On First-Order Meta-Learning Algorithms (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1703.05175">Prototypical Networks for Few-shot Learning (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/1904.03758">Meta-Learning with Differentiable Convex Optimization (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="multitask-representation.html">Builds on: Multi-task representation learning</a><a rel="next" href="../topics/bayesian-dl.html">Next: Bayesian deep learning</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
