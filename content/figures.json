@@ -131,6 +131,39 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "domain-shift-joint-error",
+      "page": "lessons/domain-adaptation.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/domain-adaptation-model.mjs (pure, seeded where random) drawn by site/lessons/domain-adaptation.js",
+      "illustrates": "Seeded two-class source and target samples in the plane, the target rotated by a chosen angle, with a linear discriminant fitted on the source, its source and target errors, and the half-plane with the smallest joint error.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "leave-one-domain-out-summaries",
+      "page": "lessons/ood-generalization.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/ood-generalization-model.mjs (pure, seeded where random) drawn by site/lessons/ood-generalization.js",
+      "illustrates": "Seeded leave-one-domain-out accuracies of three models on four domains under a chosen shift severity, with the average and worst-domain summaries and the model each ranks first.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "reliability-diagram-temperature",
+      "page": "lessons/uncertainty-reliability.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/uncertainty-reliability-model.mjs (pure, seeded where random) drawn by site/lessons/uncertainty-reliability.js",
+      "illustrates": "A reliability diagram in ten equal-width bins for seeded three-class predictions of an overconfident model under a chosen temperature, with bin counts and the expected calibration error for equal-width and equal-mass bins.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

@@ -70,21 +70,21 @@
     },
     {
       "title": "Domain adaptation",
-      "url": "topics/domain-adaptation.html",
+      "url": "lessons/domain-adaptation.html",
       "area": "Beyond i.i.d. data",
-      "text": "Domain adaptation · Summary · Sources · Training on a labelled source distribution and testing on a different target: the source-plus-divergence bound and adversarial feature alignment."
+      "text": "Domain adaptation · Overview · Key ideas · Source, target and the errors of a classifier · The adaptation bound · Aligning features by gradient reversal · Interactive figure · Worked example · Sources · Beyond i.i.d. data"
     },
     {
       "title": "Out-of-distribution generalization",
-      "url": "topics/ood-generalization.html",
+      "url": "lessons/ood-generalization.html",
       "area": "Beyond i.i.d. data",
-      "text": "Out-of-distribution generalization · Summary · Sources · Measuring how models fail under distribution shift, and why carefully tuned baselines are hard to beat."
+      "text": "Out-of-distribution generalization · Overview · Key ideas · Kinds of distribution shift · Leave-one-domain-out evaluation · Model selection without the test domain · Interactive figure · Worked example · Sources · Beyond i.i.d. data"
     },
     {
       "title": "Uncertainty and reliability",
-      "url": "topics/uncertainty-reliability.html",
+      "url": "lessons/uncertainty-reliability.html",
       "area": "Beyond i.i.d. data",
-      "text": "Uncertainty and reliability · Summary · Sources · Calibrated uncertainty and out-of-distribution detection from ensembles, distance-aware single models and large pretrained models."
+      "text": "Uncertainty and reliability · Overview · Key ideas · Calibration and expected calibration error · Ensembles · Distance awareness and out-of-distribution detection · Interactive figure · Worked example · Sources · Beyond i.i.d. data"
     },
     {
       "title": "Variational autoencoders",
@@ -228,7 +228,7 @@
       "title": "Resources",
       "url": "resources.html",
       "area": "Study tools",
-      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Optimization for deep networks · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sparse subnetworks · N"
+      "text": "Resources · Textbooks · Open sources used · Foundations of Deep Learning. · Adversarial attacks and defenses · Provable defenses · Optimization for deep networks · Domain adaptation · Training recipes and efficiency · Risk minimization and basic architectures · Feature learning beyond the lazy regime · Generalization and interpolation · Networks at infinite depth and width · Lottery tickets and sp"
     }
   ]
 }

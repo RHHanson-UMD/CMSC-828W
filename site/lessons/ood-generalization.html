@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Out-of-distribution generalization | Learning Lab</title><meta name="description" content="How models are evaluated when the test distribution differs from training: kinds of shift, leave-one-domain-out evaluation, model selection that never looks at the test domain, and why a tuned baseline is hard to beat, with an interactive figure."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./ood-generalization.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#shifts">Kinds of distribution shift</a><a href="#evaluation">Leave-one-domain-out evaluation</a><a href="#selection">Model selection without the test domain</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Beyond i.i.d. data</p><h1>Out-of-distribution generalization</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A model that scores well on held-out data from its training distribution can fail on data collected differently: another hospital, another camera, drawings instead of photographs. Domain generalization asks for a model that works on a domain it has never seen, not even unlabelled. This page sorts the kinds of shift, describes how such methods are evaluated, and explains why the choice of hyperparameters must not look at the test domain. Under evaluation rules that respect this, a carefully tuned ordinary training run is a strong baseline.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="shifts"><h3>Kinds of distribution shift</h3>
+<p>Write <i>p</i><sub>S</sub>(<b>x</b>, <i>y</i>) for the training distribution and <i>p</i><sub>T</sub>(<b>x</b>, <i>y</i>) for the test distribution. Three cases are distinguished by what stays fixed:</p>
+<ul>
+<li><strong>Covariate shift:</strong> <i>p</i>(<b>x</b>) changes and <i>p</i>(<i>y</i> | <b>x</b>) does not. The labelling rule is the same, but the model is asked about inputs it saw rarely.</li>
+<li><strong>Label shift:</strong> <i>p</i>(<i>y</i>) changes and <i>p</i>(<b>x</b> | <i>y</i>) does not, as when a disease becomes more common but looks the same.</li>
+<li><strong>Concept shift:</strong> <i>p</i>(<i>y</i> | <b>x</b>) itself changes. No method can fix this without information from the new distribution.</li>
+</ul>
+<p>In <strong>domain generalization</strong> the training data come from several domains <i>e</i> = 1, …, <i>E</i>, each with its own distribution, and the test domain is new, with no samples at all at training time. This differs from domain adaptation, where unlabelled target inputs are available. A common failure is a <strong>spurious cue</strong>: a feature, such as a background or an image style, that predicts the label in every training domain but not in the test domain. One empirical study builds datasets with controlled real-world shifts (renditions such as paintings and cartoons, changes of camera and location, changes of pose and zoom) and tests several hypotheses about what improves robustness. It finds that interventions that help against one kind of shift can do little against another, so no single method is robust to every shift; it also proposes a data augmentation that passes images through an image-to-image network with perturbed weights.</p>
+</section>
+<section id="evaluation"><h3>Leave-one-domain-out evaluation</h3>
+<p>With labelled data from <i>E</i> domains, each domain takes its turn as the unseen test domain:</p>
+<div class="pseudocode"><p>Leave-one-domain-out evaluation</p><ol>
+<li>Input: domains <i>D</i><sub>1</sub>, …, <i>D</i><sub><i>E</i></sub>; a training algorithm with hyperparameter candidates <i>c</i><sub>1</sub>, …, <i>c</i><sub><i>K</i></sub>; a model selection rule.</li>
+<li>For each held-out domain <i>e</i> = 1, …, <i>E</i>:<ol>
+<li>Split every other domain into a training part and a validation part.</li>
+<li>For each candidate <i>c</i><sub><i>k</i></sub>, train on the training parts of the domains other than <i>e</i>.</li>
+<li>Choose one candidate with the selection rule, using data from the domains other than <i>e</i> only.</li>
+<li>Record <i>a</i><sub><i>e</i></sub>, the accuracy of the chosen model on <i>D</i><sub><i>e</i></sub>.</li></ol></li>
+<li>Repeat over several random seeds and report the mean and spread of the summaries below.</li></ol></div>
+<p>The two usual summaries are</p>
+<p class="eq">average = (1/<i>E</i>) Σ<sub><i>e</i></sub> <i>a</i><sub><i>e</i></sub>, &nbsp;&nbsp; worst domain = min<sub><i>e</i></sub> <i>a</i><sub><i>e</i></sub>.</p>
+<p>The average says how a method does on a typical new domain; the worst domain says how badly it can fail. They can rank methods differently: a method that is excellent on most domains and fails on one can win on average and lose on the worst domain.</p>
+</section>
+<section id="selection"><h3>Model selection without the test domain</h3>
+<p>Every method has hyperparameters, and the rule that picks them is part of the method. Three rules are in use:</p>
+<ul>
+<li><strong>Training-domain validation:</strong> pool the validation parts of the training domains and pick the candidate with the best accuracy on them.</li>
+<li><strong>Leave-one-domain-out validation:</strong> within the <i>E</i> − 1 training domains, hold out each in turn, train on the rest, and pick the candidate with the best average accuracy on the held-out training domain.</li>
+<li><strong>Test-domain validation:</strong> pick by accuracy on labelled data from the test domain. This is an oracle: it needs exactly the data that domain generalization assumes is missing.</li>
+</ul>
+<p>Choosing by test-domain accuracy makes the reported number optimistic in two ways. It uses information about the test domain, so it no longer measures generalization to an unseen domain. And it reports the largest of <i>K</i> noisy accuracy estimates, whose expected value is at least the largest expected accuracy and is usually higher. One benchmark study argues that a domain generalization method is incomplete without a rule that does not look at the test domain. It runs many methods with the same rules and budget on several datasets and reports that ordinary empirical risk minimization, carefully implemented and tuned, performs about as well as the specialised methods on average.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Leave-one-domain-out results of three models on four domains: each entry is the accuracy, in percent, on a domain when that domain is held out. The numbers are synthetic and seeded. Model 1 is strongest overall but leans on a cue that fails on domain 4; the shift slider makes that cue less reliable and lowers each model's accuracy where it depends on such cues. The menu chooses the summary that ranks the models; the dashed lines show each model's summary.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="ood-shift">Shift severity: <output for="ood-shift" id="ood-shift-out">0.80</output><input id="ood-shift" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+<label for="ood-summary">Rank models by<select id="ood-summary"><option value="avg" selected>average over domains</option><option value="worst">worst domain</option></select></label>
+</div>
+<div class="figure-buttons"><button type="button" id="ood-new">New results</button><button type="button" id="ood-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">model 1</li><li style="--swatch:var(--warm)">model 2</li><li style="--swatch:var(--violet)">model 3</li><li style="--swatch:var(--muted);--style:dashed">chosen summary</li></ul>
+<figure><svg id="ood-plot" role="img" aria-labelledby="ood-plot-title"><title id="ood-plot-title">Held-out accuracy of three models on four domains, with each model's summary</title></svg>
+<figcaption>One line per model across the four held-out domains: circles model 1, squares model 2, triangles model 3.</figcaption></figure>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Table of held-out accuracies"><table class="numbers" id="ood-table"><caption class="note">Held-out accuracy (%) and the summaries; the leader under each summary is in bold.</caption>
+<thead><tr><th scope="col">Held out</th><th scope="col">Model 1</th><th scope="col">Model 2</th><th scope="col">Model 3</th></tr></thead><tbody></tbody></table></div>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Best model by the chosen summary</span><output id="ood-best">—</output></div>
+<div><span>Best by average / by worst domain</span><output id="ood-both">—</output></div>
+<div><span>Result seed</span><output id="ood-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Two models are evaluated by leaving out each of three domains in turn. Model A scores 92, 88 and 55; model B scores 80, 78 and 74.</p>
+<ol>
+<li>Averages: A has (92 + 88 + 55)/3 = 235/3 ≈ 78.3 and B has (80 + 78 + 74)/3 = 232/3 ≈ 77.3. By average, A is ahead by one point.</li>
+<li>Worst domains: A has 55 and B has 74. By worst domain, B is ahead by 19 points.</li>
+<li>Which matters depends on the use: a system that must not fail badly on any new site should be judged by the worst domain, or by the whole list.</li>
+<li>Had the two been compared by their accuracy on the held-out domains while their hyperparameters were tuned, neither number would describe a domain the model had not seen.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2007.01434">In Search of Lost Domain Generalization (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2006.16241">The Many Faces of Robustness: A Critical Analysis of Out-of-Distribution Generalization (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples, data and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="domain-adaptation.html">Builds on: Domain adaptation</a><a rel="next" href="uncertainty-reliability.html">Next: Uncertainty and reliability</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
