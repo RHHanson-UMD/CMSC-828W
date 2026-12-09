@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fairness in consequential decisions | Learning Lab</title><meta name="description" content="Fairness in consequential decisions: demographic parity, equalized odds and equal opportunity and their gaps, evaluation when outcomes are observed only under some decisions, and runtime confounding, with per-group thresholds on synthetic scores."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./fairness.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#criteria">Group criteria and their gaps</a><a href="#counterfactual">Counterfactual evaluation</a><a href="#runtime-confounding">Runtime confounding</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Fairness in consequential decisions</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">When a model's scores feed decisions about people, two kinds of question arise: whether its errors fall evenly across groups, and whether it is even measuring the right outcome. This page defines the standard group criteria (demographic parity, equalized odds and equal opportunity) and how to compute their gaps. It then turns to two problems specific to decision settings: outcomes are observed only under the decision that was actually made, and some factors that shaped past decisions are unavailable when the model runs. The figure uses synthetic scores for two groups, labelled A and B, with a separate threshold for each.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="criteria"><h3>Group criteria and their gaps</h3>
+<p>Let <b>x</b> be the features, <i>G</i> ∈ {A, B} a group label, <i>Y</i> ∈ {0, 1} the outcome, and <i>Ŷ</i> ∈ {0, 1} the model's flag, here <i>Ŷ</i> = 1 when a score <i>S</i> is at least a threshold. Write TPR<sub><i>g</i></sub> = <i>P</i>(<i>Ŷ</i> = 1 | <i>Y</i> = 1, <i>G</i> = <i>g</i>) and FPR<sub><i>g</i></sub> = <i>P</i>(<i>Ŷ</i> = 1 | <i>Y</i> = 0, <i>G</i> = <i>g</i>). Three common criteria compare groups:</p>
+<ul>
+<li><strong>Demographic parity</strong>: equal selection rates, <i>P</i>(<i>Ŷ</i> = 1 | <i>G</i> = A) = <i>P</i>(<i>Ŷ</i> = 1 | <i>G</i> = B). Its gap is the absolute difference of the two rates. It ignores <i>Y</i>, so it can hold even when the flags are far more accurate in one group.</li>
+<li><strong>Equalized odds</strong>: equal TPR <em>and</em> equal FPR, that is <i>Ŷ</i> independent of <i>G</i> given <i>Y</i>. This page reports its gap as the larger of |TPR<sub>A</sub> − TPR<sub>B</sub>| and |FPR<sub>A</sub> − FPR<sub>B</sub>|; some references report the two gaps separately or their sum.</li>
+<li><strong>Equal opportunity</strong>: equal TPR only, with gap |TPR<sub>A</sub> − TPR<sub>B</sub>|. It asks that people with the positive outcome be flagged at the same rate in each group.</li></ul>
+<p>When the groups' scores have different ROC curves, per-group thresholds can equalize the TPRs, but in general the FPRs then differ. Both rates match only where the curves cross, or by randomizing between thresholds. A further known result: when the groups' base rates <i>P</i>(<i>Y</i> = 1 | <i>G</i>) differ, a score that is calibrated within each group cannot also give equal TPRs and equal FPRs, except for a perfect predictor. Choosing a criterion is therefore a substantive decision about which errors matter, not a technicality.</p>
+</section>
+<section id="counterfactual"><h3>Counterfactual evaluation</h3>
+<p>In a decision setting the score informs a decision <i>D</i>, and the decision can change the outcome. Write <i>Y</i><sup>0</sup> and <i>Y</i><sup>1</sup> for the <strong>potential outcomes</strong> under <i>D</i> = 0 and <i>D</i> = 1. Only one is observed for each person, <i>Y</i> = <i>Y</i><sup><i>D</i></sup>. A risk assessment usually needs the risk under a baseline decision, say 𝔼[<i>Y</i><sup>0</sup> | <b>x</b>], but its training data are outcomes that past decisions produced. Regressing <i>Y</i> on <b>x</b> over everyone mixes outcomes under both decisions. Regressing over the cases with <i>D</i> = 0 recovers 𝔼[<i>Y</i><sup>0</sup> | <b>x</b>] only under assumptions: no unmeasured confounding (<i>Y</i><sup>0</sup> independent of <i>D</i> given <b>x</b>) and positivity (every <b>x</b> has some chance of <i>D</i> = 0).</p>
+<p>Evaluation has the same problem. A TPR or FPR computed from observed outcomes describes <i>Y</i>, not <i>Y</i><sup>0</sup>, and the group gaps inherit that bias. The paper Counterfactual risk assessments, evaluation, and fairness argues that predictions, performance measures and fairness measures should all target the counterfactual outcome. Under the assumptions above, it proposes doubly robust estimators for them. Such an estimator combines an outcome model <i>μ</i>(<b>x</b>) = 𝔼[<i>Y</i> | <b>x</b>, <i>D</i> = 0] with a model of the decision <i>π</i>(<b>x</b>) = <i>P</i>(<i>D</i> = 0 | <b>x</b>). It remains consistent if either one is correct. The paper reports cases in which the observed-outcome versions of these measures give a misleading picture of how a risk assessment performs.</p>
+<p class="eq">Doubly robust score for 𝔼[<i>Y</i><sup>0</sup>]: &nbsp; <i>μ</i>(<b>x</b>) + 1{<i>D</i> = 0} (<i>Y</i> − <i>μ</i>(<b>x</b>)) / <i>π</i>(<b>x</b>).</p>
+</section>
+<section id="runtime-confounding"><h3>Runtime confounding</h3>
+<p>Sometimes the factors that made past decisions depend on outcomes are recorded in the training data but cannot be used by the deployed model. They may be unavailable at prediction time, or ruled out as inputs. Split the features into <b>v</b>, available at run time, and <b>z</b>, available only in training. Suppose no unmeasured confounding holds given both, <i>Y</i><sup>0</sup> independent of <i>D</i> given (<b>v</b>, <b>z</b>), but not given <b>v</b> alone. Then the target is <i>ν</i>(<b>v</b>) = 𝔼[<i>Y</i><sup>0</sup> | <b>v</b>]. The naive regression of <i>Y</i> on <b>v</b> over cases with <i>D</i> = 0 is biased, because <b>z</b> influences both who received <i>D</i> = 0 and their outcomes.</p>
+<p>The paper Counterfactual Predictions under Runtime Confounding studies this setting. In outline, it proposes learning <i>ν</i> in two stages: first fit models that use both <b>v</b> and <b>z</b>, then regress a doubly robust pseudo-outcome built from them on <b>v</b> alone, with the two stages on separate parts of the data. It analyses the error of this procedure and describes how to evaluate such predictors, under the identification assumptions above. It compares the result with the simpler approach of regressing the first-stage outcome predictions on <b>v</b>. Whether the assumptions hold has to be argued from how the decisions were made; the data cannot confirm it.</p>
+<div class="pseudocode"><p>A two-stage doubly robust estimate of 𝔼[<i>Y</i><sup>0</sup> | <b>v</b>]</p><ol>
+<li>Input: training cases (<b>v</b>, <b>z</b>, <i>D</i>, <i>Y</i>); a regression method.</li>
+<li>Split the cases at random into halves 1 and 2.</li>
+<li>On half 1: fit <i>μ̂</i>(<b>v</b>, <b>z</b>) to <i>Y</i> over the cases with <i>D</i> = 0, and fit <i>π̂</i>(<b>v</b>, <b>z</b>) to the indicator 1{<i>D</i> = 0} over all cases.</li>
+<li>On half 2, for each case: <i>φ</i> ← <i>μ̂</i>(<b>v</b>, <b>z</b>) + 1{<i>D</i> = 0} (<i>Y</i> − <i>μ̂</i>(<b>v</b>, <b>z</b>)) / <i>π̂</i>(<b>v</b>, <b>z</b>).</li>
+<li>Fit <i>ν̂</i>(<b>v</b>) to the pseudo-outcomes <i>φ</i> using <b>v</b> only.</li>
+<li>Return <i>ν̂</i>, which needs only <b>v</b> at run time.</li></ol></div>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Synthetic scores for 500 people in each of two groups, labelled only A and B. In group A, 40% have <i>Y</i> = 1, and scores are normal with mean +1 for them and −1 for the rest; in group B, 25% have <i>Y</i> = 1, with means +0.6 and −0.6. Both have standard deviation 1. Group B's scores separate the outcomes less well, so its ROC curve lies lower. Each group has its own threshold; a person is flagged when their score is at least it. The markers show each group's operating point (FPR, TPR). Press the button to set B's threshold so its TPR matches A's. The equal-opportunity gap closes, but the FPR gap generally remains, so equalized odds still fails.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="fa-tA">Group A threshold: <output for="fa-tA" id="fa-tA-out">0.00</output><input id="fa-tA" type="range" min="-3" max="3" step="0.05" value="0"></label>
+<label for="fa-tB">Group B threshold: <output for="fa-tB" id="fa-tB-out">0.00</output><input id="fa-tB" type="range" min="-3" max="3" step="0.05" value="0"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="fa-match">Match B's TPR to A's</button><button type="button" id="fa-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">group A (disc)</li><li style="--swatch:var(--violet);--style:dashed">group B (square)</li><li style="--swatch:var(--muted);--style:dotted">chance</li></ul>
+<figure><svg id="fa-plot" role="img" aria-labelledby="fa-plot-title"><title id="fa-plot-title">ROC curves of the two groups with each group's operating point at its threshold</title></svg>
+<figcaption>Raising a threshold moves that group's point down and to the left along its curve.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>TPR, group A</span><output id="fa-tprA">—</output></div>
+<div><span>TPR, group B</span><output id="fa-tprB">—</output></div>
+<div><span>FPR, group A</span><output id="fa-fprA">—</output></div>
+<div><span>FPR, group B</span><output id="fa-fprB">—</output></div>
+<div><span>Selection rate, group A</span><output id="fa-selA">—</output></div>
+<div><span>Selection rate, group B</span><output id="fa-selB">—</output></div>
+<div><span>Demographic parity gap</span><output id="fa-dp">—</output></div>
+<div><span>Equal-opportunity gap (TPR)</span><output id="fa-eop">—</output></div>
+<div><span>Equalized-odds gap (larger of TPR and FPR gaps)</span><output id="fa-eo">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Group A has 40 people with <i>Y</i> = 1, of whom 36 are flagged, and 160 with <i>Y</i> = 0, of whom 24 are flagged. Group B has 60 with <i>Y</i> = 1, of whom 39 are flagged, and 140 with <i>Y</i> = 0, of whom 14 are flagged.</p>
+<ol>
+<li>TPR<sub>A</sub> = 36/40 = 0.9 and TPR<sub>B</sub> = 39/60 = 0.65, so the equal-opportunity gap is 0.25.</li>
+<li>FPR<sub>A</sub> = 24/160 = 0.15 and FPR<sub>B</sub> = 14/140 = 0.1, a gap of 0.05. The equalized-odds gap, the larger of the two, is 0.25.</li>
+<li>Selection rates: (36 + 24)/200 = 0.3 for A and (39 + 14)/200 = 0.265 for B, a demographic parity gap of only 0.035. Nearly equal selection rates can hide a large gap in who among those with <i>Y</i> = 1 gets flagged.</li>
+<li>If these outcomes were recorded only for cases that received one particular decision, all of these rates would describe that subset. They would not show how the flags relate to the outcome everyone would have had under the baseline decision.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://doi.org/10.1145/3351095.3372851">Counterfactual risk assessments, evaluation, and fairness</a></li>
+<li><a href="https://papers.nips.cc/paper/2020/hash/2b64c2f19d868305aa8bbc2d72902cc5-Abstract.html">Counterfactual Predictions under Runtime Confounding</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="explainability.html">Builds on: Interpretation and influence functions</a><a rel="next" href="../topics/program-synthesis.html">Next: Learning-based program synthesis</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

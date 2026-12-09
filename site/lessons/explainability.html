@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interpretation and influence functions | Learning Lab</title><meta name="description" content="Interpretation and influence functions: gradient saliency, integrated gradients, and the influence function of a training point with its sign and scaling, compared with exact leave-one-out changes for a small linear regression."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./explainability.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#attribution">Gradient saliency and integrated gradients</a><a href="#influence">Influence functions: upweighting one training point</a><a href="#leave-one-out">Leave-one-out and what the approximation assumes</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Interpretation and influence functions</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Two questions about a prediction: which parts of the input drove it, and which training points? Gradient-based attributions answer the first by differentiating the output with respect to the input. Influence functions answer the second by asking how the fitted parameters, and so the prediction, would change if one training point counted slightly more. This page defines saliency and integrated gradients, derives the influence function with its sign and scaling stated precisely, and relates it to the exact effect of leaving a point out. The figure compares the two for every point of a small linear regression.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="attribution"><h3>Gradient saliency and integrated gradients</h3>
+<p>For a model output <i>f</i>(<b>x</b>), such as the score of one class, the <strong>saliency</strong> of input feature <i>i</i> is |∂<i>f</i>/∂<i>x</i><sub><i>i</i></sub>|: how sharply the output responds to a small change in that feature. It is cheap (one backward pass) but purely local, and it can be near zero for a feature that matters a great deal once the output has saturated.</p>
+<p><strong>Integrated gradients</strong> accumulate the gradient along the straight path from a baseline input <b>x</b>′ (for example an all-zero input) to <b>x</b>:</p>
+<p class="eq">IG<sub><i>i</i></sub>(<b>x</b>) = (<i>x</i><sub><i>i</i></sub> − <i>x</i>′<sub><i>i</i></sub>) ∫<sub>0</sub><sup>1</sup> ∂<i>f</i>/∂<i>x</i><sub><i>i</i></sub> (<b>x</b>′ + <i>t</i>(<b>x</b> − <b>x</b>′)) d<i>t</i>.</p>
+<p>By the fundamental theorem of calculus along the path, the attributions add up to the change in output, Σ<sub><i>i</i></sub> IG<sub><i>i</i></sub>(<b>x</b>) = <i>f</i>(<b>x</b>) − <i>f</i>(<b>x</b>′), a property called completeness. For a linear <i>f</i>(<b>x</b>) = <b>w</b><sup>⊤</sup><b>x</b> they reduce to <i>w</i><sub><i>i</i></sub>(<i>x</i><sub><i>i</i></sub> − <i>x</i>′<sub><i>i</i></sub>). In practice the integral is a sum over a few dozen points on the path. The answer depends on the baseline, which has to be chosen to mean "absence" for the data at hand.</p>
+</section>
+<section id="influence"><h3>Influence functions: upweighting one training point</h3>
+<p>Let <i>θ̂</i> minimize the mean training loss (1/<i>n</i>) Σ<sub><i>i</i></sub> <i>L</i>(<i>z</i><sub><i>i</i></sub>, <i>θ</i>), where <i>z</i><sub><i>i</i></sub> = (<b>x</b><sub><i>i</i></sub>, <i>y</i><sub><i>i</i></sub>). Give one training point <i>z</i> an extra weight <i>ε</i>:</p>
+<p class="eq"><i>θ̂</i><sub><i>ε</i></sub> = argmin<sub><i>θ</i></sub> (1/<i>n</i>) Σ<sub><i>i</i></sub> <i>L</i>(<i>z</i><sub><i>i</i></sub>, <i>θ</i>) + <i>ε L</i>(<i>z</i>, <i>θ</i>).</p>
+<p>At the minimum the gradient vanishes. Differentiating that condition in <i>ε</i> at <i>ε</i> = 0 gives the change of the parameters per unit of <i>ε</i>,</p>
+<p class="eq">d<i>θ̂</i><sub><i>ε</i></sub>/d<i>ε</i> = −<i>H</i><sup>−1</sup> ∇<sub><i>θ</i></sub><i>L</i>(<i>z</i>, <i>θ̂</i>), &nbsp; <i>H</i> = (1/<i>n</i>) Σ<sub><i>i</i></sub> ∇<sub><i>θ</i></sub><sup>2</sup> <i>L</i>(<i>z</i><sub><i>i</i></sub>, <i>θ̂</i>),</p>
+<p>assuming <i>H</i> is positive definite. By the chain rule, the <strong>influence</strong> of <i>z</i> on the loss at a test point <i>z</i><sub>test</sub> is</p>
+<p class="eq"><i>I</i>(<i>z</i>, <i>z</i><sub>test</sub>) = d<i>L</i>(<i>z</i><sub>test</sub>, <i>θ̂</i><sub><i>ε</i></sub>)/d<i>ε</i> |<sub><i>ε</i>=0</sub> = −∇<sub><i>θ</i></sub><i>L</i>(<i>z</i><sub>test</sub>, <i>θ̂</i>)<sup>⊤</sup> <i>H</i><sup>−1</sup> ∇<sub><i>θ</i></sub><i>L</i>(<i>z</i>, <i>θ̂</i>).</p>
+<p>The convention matters. <i>I</i> is a rate: the change in test loss per unit of added weight on <i>z</i>, where the other points each carry weight 1/<i>n</i>. A negative <i>I</i> means upweighting <i>z</i> lowers the test loss, so <i>z</i> is helpful for this test point; a positive <i>I</i> means it is harmful. The paper Understanding Black-box Predictions via Influence Functions writes this quantity as <i>I</i><sub>up,loss</sub>; this page writes <i>I</i>.</p>
+</section>
+<section id="leave-one-out"><h3>Leave-one-out and what the approximation assumes</h3>
+<p>Removing <i>z</i> from the mean loss is the same as setting <i>ε</i> = −1/<i>n</i>. To first order, the leave-one-out change in test loss is therefore</p>
+<p class="eq"><i>L</i>(<i>z</i><sub>test</sub>, <i>θ̂</i><sub>−<i>z</i></sub>) − <i>L</i>(<i>z</i><sub>test</sub>, <i>θ̂</i>) ≈ −<i>I</i>(<i>z</i>, <i>z</i><sub>test</sub>)/<i>n</i>,</p>
+<p>which costs one Hessian solve shared by all training points instead of <i>n</i> retrainings. A helpful point (<i>I</i> &lt; 0) raises the test loss when removed. Two things separate the estimate from the exact change. The parameter change is extrapolated linearly from <i>ε</i> = 0, and the test loss is linearized in the parameters. For least squares with an intercept and slope both errors can be written out. The exact parameter change is the linear estimate divided by 1 − <i>h</i>, where <i>h</i> = <i>φ</i><sup>⊤</sup>(<i>Φ</i><sup>⊤</sup><i>Φ</i>)<sup>−1</sup><i>φ</i> is the point's leverage. The test loss is quadratic, so it adds ½(<i>φ</i><sub>test</sub><sup>⊤</sup>Δ<i>θ</i>)<sup>2</sup>. Both corrections are of order 1/<i>n</i> relative to the estimate, so the approximation improves as <i>n</i> grows, and it is worst for high-leverage points far from the other inputs.</p>
+<p>For a deep network the assumptions behind the derivation fail: the loss is not convex, <i>H</i> may have negative eigenvalues, and training stops before an exact minimum. The paper cited above adds a small multiple of the identity to <i>H</i> (damping) and never forms <i>H</i>, only Hessian-vector products, solving for <i>H</i><sup>−1</sup>∇<i>L</i>(<i>z</i><sub>test</sub>) with conjugate gradients or a stochastic series. It reports that the resulting influences still agree well with retraining in its experiments. It uses them to explain predictions, to find mislabelled training points, and to construct small training-set perturbations that change test predictions. Later work has found the approximation can be fragile for large non-convex models, so influence values there are best read as rough rankings rather than exact effects.</p>
+<div class="pseudocode"><p>Influence of every training point on one test loss</p><ol>
+<li>Input: training points <i>z</i><sub>1</sub>, …, <i>z</i><sub><i>n</i></sub>; fitted <i>θ̂</i>; a test point <i>z</i><sub>test</sub>; damping <i>λ</i> ≥ 0.</li>
+<li><b>g</b> ← ∇<sub><i>θ</i></sub><i>L</i>(<i>z</i><sub>test</sub>, <i>θ̂</i>).</li>
+<li><b>s</b> ← the solution of (<i>H</i> + <i>λI</i>)<b>s</b> = <b>g</b>, by conjugate gradients using only products <i>H</i><b>v</b>.</li>
+<li>For <i>i</i> = 1, …, <i>n</i>: <i>I</i><sub><i>i</i></sub> ← −<b>s</b><sup>⊤</sup>∇<sub><i>θ</i></sub><i>L</i>(<i>z</i><sub><i>i</i></sub>, <i>θ̂</i>); the leave-one-out estimate is −<i>I</i><sub><i>i</i></sub>/<i>n</i>.</li>
+<li>Return the <i>I</i><sub><i>i</i></sub>, most harmful (largest) and most helpful (smallest) first.</li></ol></div>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Sixteen seeded training points around a line, fitted by least squares with loss <i>L</i> = ½(<i>y</i> − <i>θ</i><sub>0</sub> − <i>θ</i><sub>1</sub><i>x</i>)<sup>2</sup>. The orange point sits at <i>x</i> = 0.9, and its target is set by the first slider. The violet diamond is the test point. The upper plot shows the fit (solid) and the fit without the orange point (dashed). The lower plot has one dot per training point: across, the influence estimate −<i>I</i>/<i>n</i> of its leave-one-out change in test loss; up, the exact change from refitting without it. Dots on the dashed diagonal are estimated exactly. Drag the orange point far from the line, or put the test point where the fit is poor, and the orange point's dot moves off the diagonal: its large residual and leverage make the linearization less accurate.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="ex-y">Orange point's target <i>y</i>: <output for="ex-y" id="ex-y-out">3.0</output><input id="ex-y" type="range" min="-1" max="5" step="0.1" value="3"></label>
+<label for="ex-xt">Test input <i>x</i><sub>test</sub>: <output for="ex-xt" id="ex-xt-out">0.80</output><input id="ex-xt" type="range" min="-1" max="1" step="0.05" value="0.8"></label>
+<label for="ex-yt">Test target <i>y</i><sub>test</sub>: <output for="ex-yt" id="ex-yt-out">1.0</output><input id="ex-yt" type="range" min="-1" max="4" step="0.1" value="1"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="ex-new">New data</button><button type="button" id="ex-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--mint)">fit on all points</li><li style="--swatch:var(--muted);--style:dashed">fit without the orange point; diagonal</li><li style="--swatch:var(--warm)">orange point</li><li style="--swatch:var(--violet)">test point</li></ul>
+<figure><svg id="ex-data" role="img" aria-labelledby="ex-data-title"><title id="ex-data-title">Training data, the least-squares fit with and without the orange point, and the test point</title></svg>
+<figcaption>Inputs lie in [−1, 1]; the orange point is the one whose readouts are shown below.</figcaption></figure>
+<figure><svg id="ex-scatter" role="img" aria-labelledby="ex-scatter-title"><title id="ex-scatter-title">Influence estimate of each point's leave-one-out change in test loss against the exact change</title></svg>
+<figcaption>Both axes use the same symmetric range, chosen to fit every dot.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Orange point's influence <i>I</i></span><output id="ex-inf">—</output></div>
+<div><span>Its leave-one-out estimate −<i>I</i>/<i>n</i></span><output id="ex-est">—</output></div>
+<div><span>Its exact leave-one-out change</span><output id="ex-exact">—</output></div>
+<div><span>Its leverage <i>h</i></span><output id="ex-lev">—</output></div>
+<div><span>Largest gap between estimate and exact, all points</span><output id="ex-worst">—</output></div>
+<div><span>Data seed</span><output id="ex-seed">1</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Estimate a single number <i>θ</i> as the mean of the training targets 2, 3, 4, 5 and 6, with loss <i>L</i>(<i>y</i>, <i>θ</i>) = ½(<i>y</i> − <i>θ</i>)<sup>2</sup>. The test target is 5. Find the influence of the point 6.</p>
+<ol>
+<li>The fit is <i>θ̂</i> = 4. The Hessian of the mean loss is <i>H</i> = 1, and ∇<sub><i>θ</i></sub><i>L</i>(<i>y</i>, <i>θ</i>) = <i>θ</i> − <i>y</i>. So ∇<i>L</i>(<i>z</i><sub>test</sub>) = 4 − 5 = −1 and ∇<i>L</i>(6) = 4 − 6 = −2.</li>
+<li><i>I</i> = −(−1) × (1/1) × (−2) = −2. The point 6 is helpful: upweighting it pulls <i>θ̂</i> up, toward the test target.</li>
+<li>The leave-one-out estimate is −<i>I</i>/<i>n</i> = 2/5 = 0.4. Removing 6 should raise the test loss by about 0.4.</li>
+<li>Exactly: without 6 the mean is 3.5, and the test loss rises from ½(5 − 4)<sup>2</sup> = 0.5 to ½(5 − 3.5)<sup>2</sup> = 1.125, a change of 0.625.</li>
+<li>The gap is the two corrections. The parameter change estimate is −0.4, the exact one is −0.5, and −0.4/(1 − <i>h</i>) = −0.5 with leverage <i>h</i> = 1/5. The curvature term is ½ × 0.5<sup>2</sup> = 0.125. Indeed 0.4/(1 − 1/5) + 0.125 = 0.5 + 0.125 = 0.625.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1703.04730">Understanding Black-box Predictions via Influence Functions (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="deep-rl.html">Builds on: Deep reinforcement learning</a><a rel="next" href="fairness.html">Next: Fairness in consequential decisions</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

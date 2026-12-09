@@ -263,6 +263,61 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "bayesian-linear-regression-evidence",
+      "page": "lessons/bayesian-dl.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/bayesian-dl-model.mjs (pure, seeded where random) drawn by site/lessons/bayesian-dl.js",
+      "illustrates": "Seeded 1-D data fitted by Bayesian linear regression with K Legendre basis functions and a Gaussian prior: the posterior predictive mean with a two-standard-deviation band, and the exact log marginal likelihood against K with its data-fit and complexity terms and the effective number of parameters.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "scaled-attention-heatmap",
+      "page": "lessons/sequence-models.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/sequence-models-model.mjs (pure, seeded where random) drawn by site/lessons/sequence-models.js",
+      "illustrates": "Attention weights of a seeded six-position toy sequence as a heatmap, with the key dimension and the exponent of the scale factor set by sliders; readouts give the spread of the scaled scores, the mean largest weight and the mean row entropy.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "gridworld-value-iteration",
+      "page": "lessons/deep-rl.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/deep-rl-model.mjs (pure, seeded where random) drawn by site/lessons/deep-rl.js",
+      "illustrates": "Value iteration on a five-by-four gridworld with walls, a goal, a trap and slippery moves: the values after each sweep with the greedy action, the last change, the stopping bound and the actual distance to the optimal values, with a discount slider.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "influence-versus-leave-one-out",
+      "page": "lessons/explainability.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/explainability-model.mjs (pure, seeded where random) drawn by site/lessons/explainability.js",
+      "illustrates": "A seeded 1-D least-squares fit with one movable training point and a movable test point: the fit with and without that point, and each training point's influence estimate of its leave-one-out change in test loss against the exact change from refitting.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "group-error-rates-roc",
+      "page": "lessons/fairness.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/fairness-model.mjs (pure, seeded where random) drawn by site/lessons/fairness.js",
+      "illustrates": "Synthetic scores for two groups labelled A and B with different base rates and score separation: each group's ROC curve and operating point at its own threshold, with true and false positive rates, selection rates and the demographic parity, equal-opportunity and equalized-odds gaps.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

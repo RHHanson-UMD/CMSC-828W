@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LSTMs and transformers | Learning Lab</title><meta name="description" content="LSTMs and transformers: recurrent networks and vanishing gradients, LSTM gates and the additive cell-state path, scaled dot-product attention and the reason for the 1/√d_k factor, and multi-head attention, with an attention heatmap whose scaling can be changed."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./sequence-models.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#recurrence">Recurrent networks and vanishing gradients</a><a href="#lstm">LSTM gates and the cell state</a><a href="#attention">Scaled dot-product attention</a><a href="#multi-head">Multi-head attention and the transformer</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>LSTMs and transformers</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Sequence models read inputs <b>x</b><sup>(1)</sup>, …, <b>x</b><sup>(<i>τ</i>)</sup> whose order matters. A recurrent network carries a hidden state from step to step; gradients through that chain tend to vanish, and the LSTM's gated cell state is the classic fix. A transformer drops the recurrence and lets every position attend directly to every other one. This page states the recurrence and why its gradients vanish, the LSTM gates and the additive path through the cell state, scaled dot-product attention and the reason for its 1/√<i>d</i><sub><i>k</i></sub> factor, and multi-head attention. The figure shows how that factor keeps attention weights from saturating.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="recurrence"><h3>Recurrent networks and vanishing gradients</h3>
+<p>A recurrent network updates a hidden state with the same parameters at every step and reads outputs from it:</p>
+<p class="eq"><b>h</b><sup>(<i>t</i>)</sup> = tanh(<b>b</b> + <i>W</i><b>h</b><sup>(<i>t</i>−1)</sup> + <i>U</i><b>x</b><sup>(<i>t</i>)</sup>), &nbsp; <b>o</b><sup>(<i>t</i>)</sup> = <b>c</b> + <i>V</i><b>h</b><sup>(<i>t</i>)</sup>.</p>
+<p>The loss <i>L</i> sums the per-step losses, and back-propagation through time unrolls the recurrence. The gradient reaching an early state passes through a product of Jacobians,</p>
+<p class="eq">∂<b>h</b><sup>(<i>T</i>)</sup>/∂<b>h</b><sup>(<i>t</i>)</sup> = Π<sub><i>s</i>=<i>t</i>+1</sub><sup><i>T</i></sup> diag(1 − (<b>h</b><sup>(<i>s</i>)</sup>)<sup>2</sup>) <i>W</i>,</p>
+<p>with the square taken entrywise. Each factor has norm at most ‖<i>W</i>‖, since the tanh derivative is at most 1. If ‖<i>W</i>‖ &lt; 1 the product shrinks geometrically in <i>T</i> − <i>t</i>, and the signal linking an output to an input many steps back vanishes; if <i>W</i> has eigenvalues larger than 1 in magnitude, the product can instead explode, which is usually handled by clipping the gradient norm. Vanishing is harder to fix, because it makes long-range dependencies hard to learn at all.</p>
+</section>
+<section id="lstm"><h3>LSTM gates and the cell state</h3>
+<p>The long short-term memory (LSTM) cell keeps a separate <strong>cell state</strong> <b>c</b><sup>(<i>t</i>)</sup> and controls it with three gates, each a sigmoid <i>σ</i> of the previous hidden state and the current input, so each entry lies between 0 and 1:</p>
+<p class="eq"><b>f</b><sup>(<i>t</i>)</sup> = <i>σ</i>(<i>W</i><sub>f</sub><b>h</b><sup>(<i>t</i>−1)</sup> + <i>U</i><sub>f</sub><b>x</b><sup>(<i>t</i>)</sup> + <b>b</b><sub>f</sub>), and likewise the input gate <b>i</b><sup>(<i>t</i>)</sup> and the output gate <b>o</b><sup>(<i>t</i>)</sup> with their own weights;<br>
+<b>c̃</b><sup>(<i>t</i>)</sup> = tanh(<i>W</i><sub>c</sub><b>h</b><sup>(<i>t</i>−1)</sup> + <i>U</i><sub>c</sub><b>x</b><sup>(<i>t</i>)</sup> + <b>b</b><sub>c</sub>);<br>
+<b>c</b><sup>(<i>t</i>)</sup> = <b>f</b><sup>(<i>t</i>)</sup> ⊙ <b>c</b><sup>(<i>t</i>−1)</sup> + <b>i</b><sup>(<i>t</i>)</sup> ⊙ <b>c̃</b><sup>(<i>t</i>)</sup>, &nbsp; <b>h</b><sup>(<i>t</i>)</sup> = <b>o</b><sup>(<i>t</i>)</sup> ⊙ tanh(<b>c</b><sup>(<i>t</i>)</sup>).</p>
+<p>The forget gate <b>f</b> decides how much of the old cell state to keep, the input gate <b>i</b> how much of the candidate <b>c̃</b> to write, and the output gate <b>o</b> how much of the cell to expose. The cell state is updated by <em>addition</em>, not by a squashing function of a matrix product. Along that direct path, ∂<b>c</b><sup>(<i>t</i>)</sup>/∂<b>c</b><sup>(<i>t</i>−1)</sup> = diag(<b>f</b><sup>(<i>t</i>)</sup>), so over many steps the gradient is multiplied by forget-gate values; when the network learns to hold them near 1, the gradient passes back almost unchanged. Ch. 10 of the textbook writes the cell state as <b>s</b> and the input and output gates as <b>g</b> and <b>q</b>; this page uses the common letters <b>c</b>, <b>i</b> and <b>o</b>.</p>
+</section>
+<section id="attention"><h3>Scaled dot-product attention</h3>
+<p>Attention replaces the step-by-step chain with direct lookups. Each position has a query, a key and a value, the rows of matrices <i>Q</i> (<i>n</i> × <i>d</i><sub><i>k</i></sub>), <i>K</i> (<i>n</i> × <i>d</i><sub><i>k</i></sub>) and <i>V</i> (<i>n</i> × <i>d</i><sub><i>v</i></sub>), each a learned linear map of the inputs. The output is</p>
+<p class="eq">Attention(<i>Q</i>, <i>K</i>, <i>V</i>) = softmax(<i>QK</i><sup>⊤</sup> / √<i>d</i><sub><i>k</i></sub>) <i>V</i>,</p>
+<p>with the softmax taken along each row. Row <i>i</i> of the weight matrix is a probability vector over positions, and output <i>i</i> is the matching weighted average of the values. Here <i>V</i> is the value matrix, not the output weights of the recurrence above.</p>
+<p>Why divide by √<i>d</i><sub><i>k</i></sub>? Suppose the components of a query <b>q</b> and a key <b>k</b> are independent with mean 0 and variance 1. Then <b>q</b><sup>⊤</sup><b>k</b> = Σ<sub><i>j</i></sub> <i>q</i><sub><i>j</i></sub><i>k</i><sub><i>j</i></sub> has mean 0, and each term has variance 𝔼[<i>q</i><sub><i>j</i></sub><sup>2</sup>]𝔼[<i>k</i><sub><i>j</i></sub><sup>2</sup>] = 1, so the sum has variance <i>d</i><sub><i>k</i></sub> and standard deviation √<i>d</i><sub><i>k</i></sub>. Large scores make the softmax nearly one-hot, and its Jacobian diag(<b>p</b>) − <b>pp</b><sup>⊤</sup> is then nearly zero, so the gradients reaching <i>Q</i> and <i>K</i> become tiny. Dividing by √<i>d</i><sub><i>k</i></sub> brings the score variance back to 1 for every <i>d</i><sub><i>k</i></sub>.</p>
+</section>
+<section id="multi-head"><h3>Multi-head attention and the transformer</h3>
+<p>One attention pattern per position is limiting, so a transformer runs <i>h</i> heads in parallel, each with its own projections, and mixes them with an output matrix:</p>
+<p class="eq">head<sub><i>j</i></sub> = Attention(<i>XW</i><sub><i>j</i></sub><sup>Q</sup>, <i>XW</i><sub><i>j</i></sub><sup>K</sup>, <i>XW</i><sub><i>j</i></sub><sup>V</sup>), &nbsp; MultiHead(<i>X</i>) = [head<sub>1</sub>, …, head<sub><i>h</i></sub>] <i>W</i><sup>O</sup>,</p>
+<p>where <i>X</i> holds the inputs as rows. Attention alone ignores order: permuting the inputs permutes the outputs the same way. Positional encodings added to the inputs supply the order. A transformer layer follows attention with a position-wise feed-forward network, each wrapped in a residual connection and layer normalization. For generation, a causal mask sets the scores of later positions to −∞ before the softmax, so each position attends only to itself and earlier ones. The paper Attention Is All You Need introduced this architecture for translation, with no recurrence at all. Any two positions interact in one step, and all positions are processed in parallel, at a cost that grows with the square of the sequence length.</p>
+<div class="pseudocode"><p>Multi-head self-attention</p><ol>
+<li>Input: <i>X</i> (<i>n</i> × <i>d</i>); for each head <i>j</i> = 1, …, <i>h</i>, projections <i>W</i><sub><i>j</i></sub><sup>Q</sup>, <i>W</i><sub><i>j</i></sub><sup>K</sup> (<i>d</i> × <i>d</i><sub><i>k</i></sub>) and <i>W</i><sub><i>j</i></sub><sup>V</sup> (<i>d</i> × <i>d</i><sub><i>v</i></sub>); <i>W</i><sup>O</sup> (<i>hd</i><sub><i>v</i></sub> × <i>d</i>); a flag for causal masking.</li>
+<li>For <i>j</i> = 1, …, <i>h</i>:
+<ol><li><i>Q</i> ← <i>XW</i><sub><i>j</i></sub><sup>Q</sup>; <i>K</i> ← <i>XW</i><sub><i>j</i></sub><sup>K</sup>; <i>V</i> ← <i>XW</i><sub><i>j</i></sub><sup>V</sup>.</li>
+<li><i>S</i> ← <i>QK</i><sup>⊤</sup>/√<i>d</i><sub><i>k</i></sub>; if causal, set the entry of <i>S</i> in row <i>r</i>, column <i>c</i> to −∞ whenever <i>c</i> &gt; <i>r</i>.</li>
+<li><i>P</i> ← the row-wise softmax of <i>S</i>; head<sub><i>j</i></sub> ← <i>PV</i>.</li></ol></li>
+<li>Return [head<sub>1</sub>, …, head<sub><i>h</i></sub>] <i>W</i><sup>O</sup>.</li></ol></div>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>A toy sequence of six positions. The keys have independent standard normal components, and each query is built to lean toward one key (outlined), with every component still of variance 1. The heatmap shows the attention weights softmax(<i>c</i> · <i>QK</i><sup>⊤</sup>): row <i>i</i> is query <i>i</i>, and each row sums to 1. The slider sets the factor as <i>c</i> = <i>d</i><sub><i>k</i></sub><sup>−<i>a</i></sup>, so <i>a</i> = 0.5 is the standard 1/√<i>d</i><sub><i>k</i></sub> and <i>a</i> = 0 applies no scaling. Raise <i>d</i><sub><i>k</i></sub> with <i>a</i> = 0: the score spread grows like √<i>d</i><sub><i>k</i></sub>, rows turn one-hot and the entropy falls toward 0. With <i>a</i> = 0.5 the rows stay soft at every <i>d</i><sub><i>k</i></sub>.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="seq-dk">Key dimension <i>d</i><sub><i>k</i></sub>: <output for="seq-dk" id="seq-dk-out">64</output><input id="seq-dk" type="range" min="2" max="8" step="1" value="6"></label>
+<label for="seq-a">Scale exponent <i>a</i> (factor <i>d</i><sub><i>k</i></sub><sup>−<i>a</i></sup>): <output for="seq-a" id="seq-a-out">0.50</output><input id="seq-a" type="range" min="0" max="1" step="0.25" value="0.5"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="seq-new">New sequence</button><button type="button" id="seq-reset" data-reset>Reset</button></div>
+<figure><svg id="seq-plot" role="img" aria-labelledby="seq-plot-title"><title id="seq-plot-title">Attention weights of six queries over six keys</title></svg>
+<figcaption>Darker cells carry more weight. The outlined cell in each row is the key that query was built to resemble.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Factor <i>c</i> applied to <i>QK</i><sup>⊤</sup></span><output id="seq-c">—</output></div>
+<div><span>Standard deviation of the scaled scores</span><output id="seq-sd">—</output></div>
+<div><span>Mean of each row's largest weight</span><output id="seq-max">—</output></div>
+<div><span>Mean row entropy, nats</span><output id="seq-ent">—</output></div>
+<div><span>Sequence seed</span><output id="seq-seed">2</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>Take <i>d</i><sub><i>k</i></sub> = 4, one query <b>q</b> = (1, 1, 0, 0), keys <b>k</b><sub>1</sub> = (1, 1, 0, 0), <b>k</b><sub>2</sub> = (1, 0, 1, 0), <b>k</b><sub>3</sub> = (0, 0, 1, 1), and scalar values 1, 2 and 3.</p>
+<ol>
+<li>The dot products are 2, 1 and 0. The factor is 1/√4 = 0.5, so the scaled scores are 1, 0.5 and 0.</li>
+<li>Exponentials: <i>e</i><sup>1</sup> ≈ 2.7183, <i>e</i><sup>0.5</sup> ≈ 1.6487 and <i>e</i><sup>0</sup> = 1, with sum 5.3670. The weights are 0.5065, 0.3072 and 0.1863.</li>
+<li>The output is 0.5065 × 1 + 0.3072 × 2 + 0.1863 × 3 ≈ 1.680, a weighted average of the values that leans toward the first.</li>
+<li>Without the scaling the scores would be 2, 1 and 0, with weights 0.665, 0.245 and 0.090: sharper, and sharper still as <i>d</i><sub><i>k</i></sub> grows.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li>Goodfellow, Bengio and Courville, <a href="https://www.deeplearningbook.org/">Deep Learning</a>, Ch. 10.</li>
+<li><a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="bayesian-dl.html">Builds on: Bayesian deep learning</a><a rel="next" href="deep-rl.html">Next: Deep reinforcement learning</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>
