@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learning-based program synthesis | Learning Lab</title><meta name="description" content="Learning-based program synthesis: specifications by examples, search over a small language, execution-guided decoding, sampling many candidates and filtering them, and pass@k, with an enumerative search over a tiny arithmetic language."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./program-synthesis.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#search">Specifications and search over a language</a><a href="#execution-guided">Execution-guided synthesis</a><a href="#sampling">Sampling at scale, filtering and pass@k</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Learning-based program synthesis</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Program synthesis asks for a program that meets a specification: a few input–output examples, a description in words, or the surrounding context in which the program will sit. Unlike a network's prediction, a candidate program can be run, so a synthesizer can check its own guesses. This page sets up synthesis as search over a small language, shows how running partial programs can guide a learned generator, and explains the measure pass@<i>k</i> used when a model samples many candidates and keeps those that pass the tests. The figure searches a tiny arithmetic language for a program that fits examples you type.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="search"><h3>Specifications and search over a language</h3>
+<p>A <strong>domain-specific language</strong> (DSL) fixes the programs that may be written, usually by a grammar. A <strong>specification by examples</strong> is a set of pairs (<i>x</i><sub><i>j</i></sub>, <i>y</i><sub><i>j</i></sub>), <i>j</i> = 1, …, <i>m</i>, and a program <i>P</i> <strong>satisfies</strong> it when <i>P</i>(<i>x</i><sub><i>j</i></sub>) = <i>y</i><sub><i>j</i></sub> for every <i>j</i>. Examples underdetermine the intended program: many programs fit any finite set of pairs, so a synthesizer also needs a preference, such as the shortest program, or the most probable one under a learned model.</p>
+<p>The simplest synthesizer enumerates programs in order of size and returns the first that fits. The number of programs grows exponentially with size. In the figure's language, <i>E</i> ::= <i>x</i> | 1 | 2 | 3 | (<i>E</i> + <i>E</i>) | (<i>E</i> − <i>E</i>) | (<i>E</i> × <i>E</i>), a program with <i>m</i> operators has 2<i>m</i> + 1 nodes, and there are Cat(<i>m</i>) · 3<sup><i>m</i></sup> · 4<sup><i>m</i>+1</sup> of them, where Cat(<i>m</i>) is the <i>m</i>-th Catalan number counting tree shapes. That is 48 programs of size 3, 1152 of size 5 and over a million of size 9.</p>
+<p>A standard way to cut this down is <strong>observational equivalence</strong>: two programs that give the same outputs on every example input are interchangeable for this specification, so a bottom-up search keeps only the first, smallest one with each output vector and builds larger programs from those. The search still returns a program of the smallest possible size: replacing each part of a minimal solution by its kept equivalent gives a program that is no larger and has the same outputs.</p>
+<div class="pseudocode"><p>Bottom-up enumeration with observational equivalence</p><ol>
+<li>Input: examples (<i>x</i><sub><i>j</i></sub>, <i>y</i><sub><i>j</i></sub>), <i>j</i> = 1, …, <i>m</i>; a largest size <i>S</i>.</li>
+<li>seen ← ∅; for each size <i>s</i>, kept[<i>s</i>] ← empty list.</li>
+<li>For <i>s</i> = 1, 3, 5, …, <i>S</i>:</li>
+<li>For each program <i>P</i> of size <i>s</i>: a leaf if <i>s</i> = 1, else <i>P</i> = (<i>A</i> op <i>B</i>) with <i>A</i> in kept[<i>a</i>], <i>B</i> in kept[<i>b</i>] and <i>a</i> + <i>b</i> + 1 = <i>s</i>:
+<ol><li><b>v</b> ← (<i>P</i>(<i>x</i><sub>1</sub>), …, <i>P</i>(<i>x</i><sub><i>m</i></sub>)).</li>
+<li>If <b>v</b> is in seen, skip <i>P</i>; otherwise add <b>v</b> to seen and append <i>P</i> to kept[<i>s</i>].</li>
+<li>If <b>v</b> = (<i>y</i><sub>1</sub>, …, <i>y</i><sub><i>m</i></sub>), return <i>P</i>.</li></ol></li>
+<li>Return "no program up to size <i>S</i>".</li></ol></div>
+<p>Learned synthesizers replace blind enumeration with a model that proposes likely programs, but they rely on the same structure: a language, a way to check candidates, and a preference among those that pass. The paper SpreadsheetCoder: Formula Prediction from Semi-structured Context, for example, predicts a spreadsheet cell's formula from the surrounding headers and cells, a specification given by context rather than by explicit examples.</p>
+</section>
+<section id="execution-guided"><h3>Execution-guided synthesis</h3>
+<p>A neural synthesizer usually writes a program token by token, conditioned on the specification. Its errors compound, and a token sequence that looks plausible can do something quite different when run. When the language allows it, the partial program can be <strong>executed</strong> on the example inputs as it is written, and the resulting states fed back to the model to choose the next part. The paper Execution-Guided Neural Program Synthesis develops this idea for synthesis from input–output examples. In outline, it runs the statements generated so far on the example inputs and gives the decoder the resulting intermediate states in place of the original inputs; it also combines several trained models. It reports that this improves accuracy on its benchmarks over decoding without execution.</p>
+<p>The observational-equivalence search in the figure is a simple, non-learned use of execution: programs are compared by what they compute on the examples, not by how they are written. Two related directions concern <strong>compositional generalization</strong>, handling new combinations of familiar parts. The paper Compositional Generalization via Neural-Symbolic Stack Machines has a neural model drive a symbolic stack machine, so the output is produced by an executable trace of operations. The paper Compositional Semantic Parsing with Large Language Models prompts a large language model to break a sentence into simpler parts and translate them in sequence, with examples chosen for each part. Both report strong results on benchmarks built to test this kind of generalization.</p>
+</section>
+<section id="sampling"><h3>Sampling at scale, filtering and pass@<i>k</i></h3>
+<p>A large code model can draw many candidate programs for one problem. If the problem statement includes example tests, the candidates can be run and the failing ones discarded. Let a single sample be correct with probability <i>p</i>, and draw <i>k</i> samples independently. The chance that at least one is correct is</p>
+<p class="eq">pass@<i>k</i> = 1 − (1 − <i>p</i>)<sup><i>k</i></sup>,</p>
+<p>since all <i>k</i> fail with probability (1 − <i>p</i>)<sup><i>k</i></sup>. It rises quickly at first and then slowly: to reach a target <i>q</i> needs <i>k</i> ≥ ln(1 − <i>q</i>)/ln(1 − <i>p</i>). To estimate pass@<i>k</i> for a model, draw <i>n</i> ≥ <i>k</i> samples per problem, count the <i>c</i> correct ones, and use 1 − C(<i>n</i> − <i>c</i>, <i>k</i>)/C(<i>n</i>, <i>k</i>), the fraction of <i>k</i>-subsets of the samples that contain a correct one. Its expected value is exactly 1 − (1 − <i>p</i>)<sup><i>k</i></sup>, so it is unbiased. Plugging <i>c</i>/<i>n</i> into 1 − (1 − <i>p</i>)<sup><i>k</i></sup> is not: that function is concave in <i>p</i>, so on average the plug-in value comes out low.</p>
+<p>Correctness here means passing hidden tests, and a filter that runs only the visible examples can let wrong programs through. The paper Competition-Level Code Generation with AlphaCode describes such a pipeline for programming-contest problems: sample a very large number of programs, keep those that pass the example tests, group the survivors by their behaviour on further generated inputs, and submit a few from different groups. It reports its results as the fraction of problems solved with a limited number of submissions drawn from a larger number of samples, a variant of pass@<i>k</i> that charges for submissions rather than samples.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Type input–output examples as whole numbers, such as 1→3, 2→5 (an arrow may also be typed as -&gt; or a colon), then press Search or Enter. The search enumerates the language above by size, keeping one program for each distinct vector of outputs on your inputs, and stops at the first program that fits. For each size, the bars compare how many programs exist, how many the pruned search built, and how many it kept. The dashed line marks the size at which a program was found. Fewer examples leave more programs indistinguishable, so the search finds something short that may not be what you meant.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="ps-examples">Examples (input→output, separated by commas) <input id="ps-examples" type="text" value="1→3, 2→5, 4→9" autocomplete="off" spellcheck="false"></label>
+<label for="ps-size">Largest program size: <output for="ps-size" id="ps-size-out">7</output><input id="ps-size" type="range" min="1" max="9" step="2" value="7"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="ps-run">Search</button><button type="button" id="ps-reset" data-reset>Reset</button></div>
+<div class="figure-buttons" role="group" aria-label="Preset examples"><button type="button" data-preset>2<i>x</i> + 1</button><button type="button" data-preset><i>x</i>²</button><button type="button" data-preset><i>x</i>² − <i>x</i></button><button type="button" data-preset>3<i>x</i> − 2</button></div>
+<ul class="legend"><li style="--swatch:var(--muted)">all programs of that size</li><li style="--swatch:var(--violet)">built by the pruned search</li><li style="--swatch:var(--mint)">kept (new output vector)</li><li style="--swatch:var(--warm);--style:dashed">size of the program found</li></ul>
+<figure><svg id="ps-plot" role="img" aria-labelledby="ps-plot-title"><title id="ps-plot-title">Numbers of programs of each size: all programs, those built by the pruned search and those it kept, on a logarithmic scale</title></svg>
+<figcaption>Bars stop at the size where a program was found, or at the largest size allowed.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Result</span><output id="ps-status">—</output></div>
+<div><span>Program found</span><output id="ps-program">—</output></div>
+<div><span>Programs built</span><output id="ps-built">—</output></div>
+<div><span>Programs kept</span><output id="ps-kept">—</output></div>
+<div><span>All programs up to that size</span><output id="ps-all">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>A code model solves a problem in a single sample with probability <i>p</i> = 0.05, independently across samples.</p>
+<ol>
+<li>With <i>k</i> = 20 samples, pass@20 = 1 − 0.95<sup>20</sup>. Since 0.95<sup>20</sup> ≈ 0.3585, pass@20 ≈ 0.6415.</li>
+<li>To reach 0.9 needs <i>k</i> ≥ ln 0.1/ln 0.95 ≈ 2.3026/0.0513 ≈ 44.9, so 45 samples: 1 − 0.95<sup>44</sup> ≈ 0.895 falls short and 1 − 0.95<sup>45</sup> ≈ 0.901 does not.</li>
+<li>Estimating instead from data: of <i>n</i> = 10 samples, <i>c</i> = 2 are correct. The estimate of pass@3 is 1 − C(8, 3)/C(10, 3) = 1 − 56/120 ≈ 0.5333. Plugging <i>p</i> ≈ 2/10 into the formula would give 1 − 0.8<sup>3</sup> = 0.488, a different number; as above, the plug-in value is low on average.</li>
+<li>Filtering the samples on visible tests helps only as far as those tests tell correct programs from wrong ones. The figure shows the same limit: with the single example 1→3 the search returns the constant 3, of size 1, rather than 2<i>x</i> + 1.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/2106.15339">SpreadsheetCoder: Formula Prediction from Semi-structured Context (arXiv)</a></li>
+<li><a href="https://openreview.net/forum?id=H1gfOiAqYm">Execution-Guided Neural Program Synthesis</a></li>
+<li><a href="https://arxiv.org/abs/2008.06662">Compositional Generalization via Neural-Symbolic Stack Machines (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2203.07814">Competition-Level Code Generation with AlphaCode (arXiv)</a></li>
+<li><a href="https://arxiv.org/abs/2209.15003">Compositional Semantic Parsing with Large Language Models (arXiv)</a></li>
+<li><a href="https://youtu.be/dbGM5bu8118">Lecture video</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="fairness.html">Builds on: Fairness in consequential decisions</a><a rel="next" href="robot-learning.html">Next: Robot policies from human data</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

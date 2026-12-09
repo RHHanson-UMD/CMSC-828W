@@ -318,6 +318,61 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "enumerative-search-arithmetic-dsl",
+      "page": "lessons/program-synthesis.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/program-synthesis-model.mjs (pure) drawn by site/lessons/program-synthesis.js",
+      "illustrates": "Bottom-up enumerative search with observational-equivalence pruning over a tiny arithmetic language, for input–output examples typed by the reader: the program found and, per program size, the numbers of programs that exist, that the search built and that it kept, on a logarithmic scale.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "latent-action-joystick-control",
+      "page": "lessons/robot-learning.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/robot-learning-model.mjs (pure, seeded where random) drawn by site/lessons/robot-learning.js",
+      "illustrates": "Synthetic two-dimensional demonstrations along arcs, the direction field of a local linear latent-action decoder learned from them, and the path of a point driven through that decoder by a one-dimensional joystick value.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "message-passing-over-smoothing",
+      "page": "lessons/graph-neural-networks.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/graph-neural-networks-model.mjs (pure, seeded where random) drawn by site/lessons/graph-neural-networks.js",
+      "illustrates": "A seven-node graph with seeded scalar features after a chosen number of mean-aggregation message-passing steps over each node and its neighbours, with the spread of the features and their degree-weighted limit.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "fedavg-client-drift",
+      "page": "lessons/federated-learning.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/federated-learning-model.mjs (pure) drawn by site/lessons/federated-learning.js",
+      "illustrates": "Federated averaging on two clients with different quadratic losses: level sets, each round’s local gradient steps, the server iterates, the minimizer of the weighted objective and the FedAvg limit for the chosen number of local steps and data share.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
+    },
+    {
+      "figure_id": "dp-sgd-clipping-noise",
+      "page": "lessons/privacy.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/privacy-model.mjs (pure, seeded where random) drawn by site/lessons/privacy.js",
+      "illustrates": "Seeded two-dimensional per-example gradients clipped to a circle of radius C, their true and clipped averages, and one DP-SGD average with Gaussian noise of standard deviation σC added to the sum, with the exact ε of one such noisy sum on its own.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy in deep learning | Learning Lab</title><meta name="description" content="Privacy in deep learning: (ε, δ)-differential privacy, the Gaussian mechanism, DP-SGD with per-example clipping and Gaussian noise, privacy accounting and the privacy–utility trade-off, with clipped and noised per-example gradients."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./privacy.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#dp">Differential privacy and the Gaussian mechanism</a><a href="#dp-sgd">DP-SGD: per-example clipping and noise</a><a href="#accounting">Accounting and the privacy–utility trade-off</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Privacy in deep learning</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">A trained network can reveal facts about the examples it was trained on, sometimes enough to tell whether a particular record was in the training set. Differential privacy is a guarantee about the training algorithm that limits how much any one example can change what comes out. This page states the definition, builds the Gaussian mechanism that achieves it for a single release, and turns that into differentially private SGD: clip every example's gradient, add calibrated noise, and keep track of the privacy spent over many steps. In the figure you set the clipping norm and the noise level for one step.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="dp"><h3>Differential privacy and the Gaussian mechanism</h3>
+<p>Two datasets <i>D</i> and <i>D</i>′ are <strong>neighbours</strong> if one is obtained from the other by adding or removing a single example. A randomized algorithm <i>M</i> is <strong>(<i>ε</i>, <i>δ</i>)-differentially private</strong> if, for every pair of neighbours and every set <i>S</i> of possible outputs,</p>
+<p class="eq"><i>P</i>[<i>M</i>(<i>D</i>) ∈ <i>S</i>] ≤ e<sup><i>ε</i></sup> <i>P</i>[<i>M</i>(<i>D</i>′) ∈ <i>S</i>] + <i>δ</i>.</p>
+<p>Here <i>ε</i> ≥ 0 bounds how much one example can change the probability of any outcome, and <i>δ</i> ∈ [0, 1) is a small slack, typically chosen well below 1/<i>n</i> for <i>n</i> examples. The probability is over the algorithm's own randomness only; the data are fixed. Some references call two datasets neighbours when one example is <em>replaced</em>; that changes the sensitivities below by up to a factor of 2. Two properties make the definition workable. Any further processing of <i>M</i>'s output keeps the same guarantee, and running mechanisms that are (<i>ε</i><sub><i>j</i></sub>, <i>δ</i><sub><i>j</i></sub>)-private one after another is (Σ<i>ε</i><sub><i>j</i></sub>, Σ<i>δ</i><sub><i>j</i></sub>)-private (basic composition), with tighter bounds available.</p>
+<p>The <strong>Gaussian mechanism</strong> releases a vector-valued query <i>f</i> with noise: <i>M</i>(<i>D</i>) = <i>f</i>(<i>D</i>) + <i>N</i>(<b>0</b>, <i>s</i><sup>2</sup><i>I</i>). Its privacy depends on the ℓ<sub>2</sub> <strong>sensitivity</strong> Δ = max ‖<i>f</i>(<i>D</i>) − <i>f</i>(<i>D</i>′)‖<sub>2</sub> over neighbours, through the ratio Δ/<i>s</i>. A classical sufficient condition: for 0 &lt; <i>ε</i> &lt; 1, noise <i>s</i> ≥ Δ √(2 ln(1.25/<i>δ</i>))/<i>ε</i> gives (<i>ε</i>, <i>δ</i>)-differential privacy. The exact smallest <i>δ</i> for a given <i>ε</i> is known in closed form: with <i>μ</i> = Δ/<i>s</i>, it is <i>δ</i>(<i>ε</i>) = Φ(−<i>ε</i>/<i>μ</i> + <i>μ</i>/2) − e<sup><i>ε</i></sup> Φ(−<i>ε</i>/<i>μ</i> − <i>μ</i>/2), where Φ is the standard normal distribution function.</p>
+</section>
+<section id="dp-sgd"><h3>DP-SGD: per-example clipping and noise</h3>
+<p>A minibatch gradient has no bounded sensitivity, since one example's gradient can be arbitrarily large. <strong>DP-SGD</strong> bounds each example's contribution by clipping its own gradient to norm at most <i>C</i>,</p>
+<p class="eq"><b>ḡ</b><sub><i>i</i></sub> = <b>g</b><sub><i>i</i></sub> · min(1, <i>C</i>/‖<b>g</b><sub><i>i</i></sub>‖<sub>2</sub>), &nbsp; <b>g</b><sub><i>i</i></sub> = ∇<sub><i>θ</i></sub><i>L</i>(<i>θ</i>; <b>x</b><sub><i>i</i></sub>),</p>
+<p>so adding or removing one example changes the sum Σ<sub><i>i</i></sub> <b>ḡ</b><sub><i>i</i></sub> by a vector of norm at most <i>C</i>. Adding <i>N</i>(<b>0</b>, <i>σ</i><sup>2</sup><i>C</i><sup>2</sup><i>I</i>) to that sum is then a Gaussian mechanism with <i>μ</i> = 1/<i>σ</i>; the <strong>noise multiplier</strong> <i>σ</i> alone sets the privacy of one step, whatever <i>C</i> is.</p>
+<p>The clipping must be <strong>per example</strong>. Clipping the batch's summed gradient to some norm <i>C</i>′ does bound its sensitivity, but only by 2<i>C</i>′, the size of the whole clipped signal: one example could account for all of it, so noise large enough to hide that example would swamp the entire gradient. Clipping each <b>g</b><sub><i>i</i></sub> instead caps one example's contribution at <i>C</i>, while the sum over <i>B</i> examples can be as large as <i>BC</i>. Noise of size <i>σC</i> then hides any single example yet shrinks relative to the signal as the batch grows. Per-example clipping bounds exactly the quantity the definition is about: how far a single example can move the result. It also means a framework must compute individual gradients rather than only their sum, which costs time and memory.</p>
+<div class="pseudocode"><p>One step of DP-SGD</p><ol>
+<li>Input: parameters <i>θ</i>; training set of <i>N</i> examples; sampling rate <i>q</i>; clipping norm <i>C</i>; noise multiplier <i>σ</i>; step size <i>η</i>.</li>
+<li>Form a batch by including each example independently with probability <i>q</i>; let <i>B</i> = <i>qN</i>, its expected size.</li>
+<li>For each <i>i</i> in the batch: <b>g</b><sub><i>i</i></sub> ← ∇<sub><i>θ</i></sub><i>L</i>(<i>θ</i>; <b>x</b><sub><i>i</i></sub>); <b>ḡ</b><sub><i>i</i></sub> ← <b>g</b><sub><i>i</i></sub> · min(1, <i>C</i>/‖<b>g</b><sub><i>i</i></sub>‖<sub>2</sub>).</li>
+<li><b>g̃</b> ← (Σ<sub><i>i</i></sub> <b>ḡ</b><sub><i>i</i></sub> + <b>z</b>)/<i>B</i>, with <b>z</b> ~ <i>N</i>(<b>0</b>, <i>σ</i><sup>2</sup><i>C</i><sup>2</sup><i>I</i>).</li>
+<li><i>θ</i> ← <i>θ</i> − <i>η</i><b>g̃</b>; record the step with the privacy accountant.</li></ol></div>
+<p>The paper Deep Learning with Differential Privacy develops this algorithm for training deep networks. It calls the sampled batches lots and writes their size as <i>L</i>; this page writes <i>B</i>, keeping <i>L</i> for the loss.</p>
+</section>
+<section id="accounting"><h3>Accounting and the privacy–utility trade-off</h3>
+<p>Training takes many steps, and every step uses the data again, so the guarantee for the whole run comes from composing <i>T</i> subsampled Gaussian mechanisms. Two effects matter. Sampling each example with a small probability <i>q</i> strengthens each step's guarantee, roughly in proportion to <i>q</i> when the per-step guarantee is strong, because most steps do not touch a given example (amplification by subsampling). Composing <i>T</i> steps with basic composition multiplies <i>ε</i> by <i>T</i>, which is far too pessimistic. The paper introduces the <strong>moments accountant</strong>, which tracks bounds on the moments of the privacy loss random variable and composes those instead. It reports totals much smaller than a general composition theorem gives for the same noise. The final (<i>ε</i>, <i>δ</i>) depends jointly on <i>q</i>, <i>σ</i>, <i>T</i> and <i>δ</i>, and is computed numerically by an accountant; newer accountants tighten these bounds further. This page computes only the exact <i>ε</i> of one noisy sum on its own.</p>
+<p>Privacy costs accuracy in two ways. The noise added to the averaged gradient has standard deviation <i>σC</i>/<i>B</i> per coordinate, so larger batches dilute it, though they also raise <i>q</i>. And clipping biases the gradient whenever many <b>g</b><sub><i>i</i></sub> exceed <i>C</i>: a small <i>C</i> keeps the noise small but distorts the gradient's direction and size, while a large <i>C</i> leaves the gradient intact but needs proportionally more noise.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Twelve seeded per-example gradients in two dimensions (grey arrows): most point the same way, two are large and point elsewhere. Each is clipped to the dashed circle of radius <i>C</i> (violet). The black arrow is the true average gradient, the green arrow the average of the clipped gradients, and the orange arrow one noisy DP-SGD average, with noise of standard deviation <i>σC</i> added to the sum and the result divided by <i>B</i> = 12. The small orange circle has radius <i>σC</i>/<i>B</i>, one standard deviation of the noise per coordinate. Press New noise draw to see how much the orange arrow moves from draw to draw.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="pv-C">Clipping norm <i>C</i>: <output for="pv-C" id="pv-C-out">1.0</output><input id="pv-C" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+<label for="pv-sigma">Noise multiplier <i>σ</i>: <output for="pv-sigma" id="pv-sigma-out">1.0</output><input id="pv-sigma" type="range" min="0.5" max="4" step="0.1" value="1"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="pv-noise">New noise draw</button><button type="button" id="pv-reset" data-reset>Reset</button></div>
+<ul class="legend"><li style="--swatch:var(--muted)">per-example gradients</li><li style="--swatch:var(--violet)">clipped to norm <i>C</i></li><li style="--swatch:var(--ink)">true average</li><li style="--swatch:var(--mint)">clipped average</li><li style="--swatch:var(--warm)">noisy average</li></ul>
+<figure><svg id="pv-plot" role="img" aria-labelledby="pv-plot-title"><title id="pv-plot-title">Per-example gradients, their clipped versions inside a circle of radius C, the true and clipped averages and one noisy private average</title></svg>
+<figcaption>Small <i>C</i> shortens the large gradients most, pulling the clipped average away from the true one.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Gradients clipped</span><output id="pv-count">—</output></div>
+<div><span>True average</span><output id="pv-true">—</output></div>
+<div><span>Clipped average</span><output id="pv-clipped">—</output></div>
+<div><span>Noisy average (one draw)</span><output id="pv-noisy">—</output></div>
+<div><span>Noise std per coordinate, <i>σC</i>/<i>B</i></span><output id="pv-std">—</output></div>
+<div><span><i>ε</i> of one noisy sum alone, at <i>δ</i> = 10<sup>−5</sup></span><output id="pv-eps">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>An example's gradient is <b>g</b> = (1.2, −1.6) and the clipping norm is <i>C</i> = 0.5.</p>
+<ol>
+<li>‖<b>g</b>‖<sub>2</sub> = √(1.44 + 2.56) = 2, so the factor is min(1, 0.5/2) = 0.25 and <b>ḡ</b> = (0.3, −0.4), of norm 0.5 and the same direction.</li>
+<li>In a batch of <i>B</i> = 4 with noise multiplier <i>σ</i> = 1.1, the noise added to the sum has standard deviation 1.1 × 0.5 = 0.55 per coordinate, and 0.55/4 = 0.1375 on the averaged gradient. Every clipped gradient has norm at most 0.5, so the noise is comparable to any single example's whole contribution, which is the point.</li>
+<li>Calibrating a single release instead: for <i>ε</i> = 0.5 and <i>δ</i> = 10<sup>−5</sup>, the classical condition asks for <i>s</i>/Δ ≥ √(2 ln 125000)/0.5 ≈ √23.472/0.5 ≈ 4.8448/0.5 ≈ 9.69. This covers one release only; a training run's total comes from an accountant over all its steps.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://arxiv.org/abs/1607.00133">Deep Learning with Differential Privacy (arXiv)</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="federated-learning.html">Builds on: Federated learning</a><span>Next: End of this path</span></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

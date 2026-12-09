@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Graph neural networks | Learning Lab</title><meta name="description" content="Graph neural networks: permutation invariance and equivariance, message passing with a permutation-invariant aggregation over a node and its neighbours, and how depth leads to over-smoothing, with message-passing steps on a small graph."><link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="../assets/styles.css"><link rel="stylesheet" href="./lesson.css"><script src="../assets/course.js" defer></script><script type="module" src="./graph-neural-networks.js"></script></head><body><a class="skip-link" href="#main">Skip to content</a><!-- site-nav -->
+<header class="site-header"><div class="container nav-row"><div class="brand"><a class="brand-mark" href="https://rhhanson-umd.github.io/" aria-label="RHH. Learning Lab home: all courses">RHH<span>.</span></a><a class="brand-label" href="../index.html"><strong>CMSC 828W</strong><small>Learning Lab · RHHanson / UMD</small></a></div><nav class="site-nav" aria-label="Primary"><a href="../index.html#topics">Topics</a><a href="../study-guide.html">Study guide</a><a href="../resources.html">Resources</a><a href="../search.html">Search</a><a href="https://rhhanson-umd.github.io/">All courses</a></nav><div class="nav-actions"><button class="theme-button" id="theme-toggle" type="button" aria-label="Toggle theme" title="Toggle theme">&#9790;</button><a class="nav-github" href="https://github.com/RHHanson-UMD/CMSC-828W" target="_blank" rel="noopener noreferrer">Source ↗</a></div></div></header>
+<nav class="study-tools container" aria-label="Study tools"><a href="../review.html">Mixed review</a><a href="../reference.html">Reference sheet</a><a href="../mastery.html">Mastery checks</a></nav>
+<!-- /site-nav -->
+<!-- on-this-page --><div class="container"><nav class="on-this-page" aria-label="On this page"><a href="#overview">Overview</a><a href="#key-ideas">Key ideas</a><a href="#symmetry">Graphs and permutation symmetry</a><a href="#message-passing">Message passing</a><a href="#over-smoothing">Depth and over-smoothing</a><a href="#figure">Interactive figure</a><a href="#worked-example">Worked example</a><a href="#sources">Sources</a></nav></div><!-- /on-this-page -->
+<main id="main" class="container study-page lesson">
+<p class="lesson-kicker">Further topics</p><h1>Graph neural networks</h1>
+<section id="overview"><h2>Overview</h2>
+<p class="lead">Molecules, social networks, road maps and meshes are graphs: sets of nodes joined by edges, with features on the nodes and sometimes on the edges. A graph has no natural order for its nodes, so a network that reads one must give the same answer however the nodes are numbered. This page states that symmetry precisely, builds the message-passing layer that respects it, and shows why stacking many such layers can wash out the differences between nodes. In the figure you run message-passing steps on a small graph and watch the features converge.</p>
+</section>
+<section id="key-ideas"><h2>Key ideas</h2>
+<section id="symmetry"><h3>Graphs and permutation symmetry</h3>
+<p>A graph on <i>n</i> nodes has an adjacency matrix <i>A</i> ∈ {0, 1}<sup><i>n</i>×<i>n</i></sup>, with <i>A</i><sub><i>uv</i></sub> = 1 when nodes <i>u</i> and <i>v</i> are joined, and a feature matrix <i>X</i> ∈ ℝ<sup><i>n</i>×<i>d</i></sup> whose row <i>v</i> is the feature vector <b>x</b><sub><i>v</i></sub>. The neighbours of <i>v</i> are <i>N</i>(<i>v</i>) = {<i>u</i> : <i>A</i><sub><i>uv</i></sub> = 1}. Renumbering the nodes by a permutation matrix <i>P</i> gives the same graph written as (<i>PAP</i><sup>⊤</sup>, <i>PX</i>). So a function <i>f</i> that outputs one value for the whole graph should be <strong>permutation invariant</strong>, and a function <i>F</i> that outputs one row per node should be <strong>permutation equivariant</strong>:</p>
+<p class="eq"><i>f</i>(<i>PAP</i><sup>⊤</sup>, <i>PX</i>) = <i>f</i>(<i>A</i>, <i>X</i>), &nbsp; <i>F</i>(<i>PAP</i><sup>⊤</sup>, <i>PX</i>) = <i>P</i> <i>F</i>(<i>A</i>, <i>X</i>) &nbsp; for every permutation matrix <i>P</i>.</p>
+<p>A dense network applied to the flattened <i>X</i> fails this: it ties each weight to a node position, and the positions mean nothing. Building the symmetry into the architecture also shares parameters across nodes, much as a convolution shares them across image positions.</p>
+</section>
+<section id="message-passing"><h3>Message passing</h3>
+<p>A <strong>message-passing layer</strong> updates every node from the multiset of its own and its neighbours' current features:</p>
+<p class="eq"><b>h</b><sub><i>v</i></sub><sup>(<i>t</i>+1)</sup> = <i>σ</i>( <i>W</i><sup>(<i>t</i>)</sup> · AGG{ <b>h</b><sub><i>u</i></sub><sup>(<i>t</i>)</sup> : <i>u</i> ∈ <i>N</i>(<i>v</i>) ∪ {<i>v</i>} } ), &nbsp; <b>h</b><sub><i>v</i></sub><sup>(0)</sup> = <b>x</b><sub><i>v</i></sub>.</p>
+<p>The aggregation AGG must be a <strong>permutation-invariant</strong> function of the multiset, such as the sum, the mean or the coordinate-wise maximum, because the neighbours of a node come in no particular order. Then the whole layer is equivariant: renumbering the nodes renumbers the outputs in the same way, since each node's update depends only on which nodes are joined, not on their labels. The weights <i>W</i><sup>(<i>t</i>)</sup> are shared by all nodes, so one layer works on graphs of any size. A graph-level output adds a permutation-invariant <strong>readout</strong> such as <b>h</b><sub><i>G</i></sub> = Σ<sub><i>v</i></sub> <b>h</b><sub><i>v</i></sub><sup>(<i>T</i>)</sup>. With mean aggregation, the layer is <i>H</i><sup>(<i>t</i>+1)</sup> = <i>σ</i>(<i>D̃</i><sup>−1</sup><i>ÃH</i><sup>(<i>t</i>)</sup><i>W</i><sup>(<i>t</i>)⊤</sup>), where <i>Ã</i> = <i>A</i> + <i>I</i> adds self-loops and <i>D̃</i> is its diagonal degree matrix; a widely used variant normalizes symmetrically, <i>D̃</i><sup>−1/2</sup><i>ÃD̃</i><sup>−1/2</sup>.</p>
+<div class="pseudocode"><p>A message-passing network with mean aggregation</p><ol>
+<li>Input: neighbour lists <i>N</i>(<i>v</i>); features <b>x</b><sub><i>v</i></sub>; weights <i>W</i><sup>(0)</sup>, …, <i>W</i><sup>(<i>T</i>−1)</sup>; nonlinearity <i>σ</i>.</li>
+<li>For every node <i>v</i>: <b>h</b><sub><i>v</i></sub> ← <b>x</b><sub><i>v</i></sub>.</li>
+<li>For <i>t</i> = 0, …, <i>T</i> − 1:
+<ol><li>For every node <i>v</i>: <b>m</b><sub><i>v</i></sub> ← (<b>h</b><sub><i>v</i></sub> + Σ<sub><i>u</i>∈<i>N</i>(<i>v</i>)</sub> <b>h</b><sub><i>u</i></sub>)/(|<i>N</i>(<i>v</i>)| + 1).</li>
+<li>For every node <i>v</i>: <b>h</b><sub><i>v</i></sub> ← <i>σ</i>(<i>W</i><sup>(<i>t</i>)</sup><b>m</b><sub><i>v</i></sub>), all from the <b>m</b> of step a.</li></ol></li>
+<li>Return the node outputs <b>h</b><sub><i>v</i></sub>, or the readout Σ<sub><i>v</i></sub> <b>h</b><sub><i>v</i></sub>.</li></ol></div>
+<p>The Distill article A Gentle Introduction to Graph Neural Networks walks through these ideas interactively, starting from what graph data look like and building up to layers that also pass information along edges and through a global summary of the graph. It writes the updates as learned functions applied to node, edge and global attributes; this page uses a single matrix <i>W</i> followed by <i>σ</i>, the simplest such function.</p>
+</section>
+<section id="over-smoothing"><h3>Depth and over-smoothing</h3>
+<p>After <i>T</i> layers a node's output depends on nodes up to <i>T</i> edges away, so deeper networks see more of the graph. But each mean aggregation also blends neighbours together. Drop <i>W</i> and <i>σ</i> to see the effect alone: <b>h</b><sup>(<i>t</i>)</sup> = <i>S</i><sup><i>t</i></sup><b>h</b><sup>(0)</sup> with <i>S</i> = <i>D̃</i><sup>−1</sup><i>Ã</i>. Each row of <i>S</i> is a probability vector, so every new value is a weighted average of old ones and the spread max<sub><i>v</i></sub> <i>h</i><sub><i>v</i></sub> − min<sub><i>v</i></sub> <i>h</i><sub><i>v</i></sub> never grows. On a connected graph the self-loops make <i>S</i> the transition matrix of an irreducible, aperiodic random walk, whose stationary distribution is <i>π</i><sub><i>v</i></sub> = <i>d̃</i><sub><i>v</i></sub>/Σ<sub><i>u</i></sub> <i>d̃</i><sub><i>u</i></sub> with <i>d̃</i><sub><i>v</i></sub> = |<i>N</i>(<i>v</i>)| + 1. Hence</p>
+<p class="eq"><i>S</i><sup><i>t</i></sup><b>h</b><sup>(0)</sup> → (Σ<sub><i>v</i></sub> <i>π</i><sub><i>v</i></sub> <i>h</i><sub><i>v</i></sub><sup>(0)</sup>) <b>1</b> &nbsp; as <i>t</i> → ∞:</p>
+<p>every node ends with the same value, a degree-weighted average of the starting features, and the differences between nodes decay geometrically, at a rate set by the second-largest eigenvalue modulus of <i>S</i>. A narrow bridge between dense parts of the graph slows the decay. This is <strong>over-smoothing</strong>. With learned weights and nonlinearities the picture is less clean, but deep stacks of plain message-passing layers are widely reported to make node representations harder to tell apart; residual connections, normalization and fewer, wider layers are common responses.</p>
+</section>
+</section>
+<section id="figure"><h2>Interactive figure</h2>
+<p>Seven nodes, a to g: a triangle joined by one edge to a four-cycle. Each node starts with a seeded whole number. Each message-passing step replaces every node's value by the mean over itself and its neighbours, the layer above with <i>W</i> = 1 and no nonlinearity. Shading shows each value within the starting range. Step a few times and the values draw together; the readouts compare the spread with the degree-weighted limit and with the plain mean of the starting values, which differs from it.</p>
+<div class="lesson-figure">
+<div class="figure-controls">
+<label for="gn-steps">Message-passing steps: <output for="gn-steps" id="gn-steps-out">0</output><input id="gn-steps" type="range" min="0" max="30" step="1" value="0"></label>
+</div>
+<div class="figure-buttons"><button type="button" id="gn-step">Message-passing step</button><button type="button" id="gn-new">New features</button><button type="button" id="gn-reset" data-reset>Reset</button></div>
+<figure><svg id="gn-plot" role="img" aria-labelledby="gn-plot-title"><title id="gn-plot-title">A seven-node graph with each node's current feature value after the chosen number of mean-aggregation steps</title></svg>
+<figcaption>Darker shading means a larger value. The two halves of the graph meet only through the edge c–d.</figcaption></figure>
+<div class="figure-readouts" aria-live="polite">
+<div><span>Steps taken</span><output id="gn-k">—</output></div>
+<div><span>Spread (max − min)</span><output id="gn-spread">—</output></div>
+<div><span>Limit Σ <i>π</i><sub><i>v</i></sub><i>h</i><sub><i>v</i></sub><sup>(0)</sup></span><output id="gn-limit">—</output></div>
+<div><span>Plain mean of the starting values</span><output id="gn-mean">—</output></div>
+<div><span>Starting values</span><output id="gn-start">—</output></div>
+</div>
+</div>
+</section>
+<section id="worked-example"><h2>Worked example</h2>
+<div class="worked">
+<p>On the path a–b–c–d the features are 4, 0, 2 and 6. Apply one mean-aggregation step over each node and its neighbours.</p>
+<ol>
+<li>a: (4 + 0)/2 = 2. b: (4 + 0 + 2)/3 = 2. c: (0 + 2 + 6)/3 ≈ 2.667. d: (2 + 6)/2 = 4. The spread falls from 6 − 0 = 6 to 4 − 2 = 2.</li>
+<li>Renumber the path as d–c–b–a: the same four sums come out, attached to the same nodes. Nothing depended on the labels.</li>
+<li>The degrees plus one are 2, 3, 3, 2, summing to 10, so repeated steps converge to (2 × 4 + 3 × 0 + 3 × 2 + 2 × 6)/10 = 26/10 = 2.6 at every node. The plain mean of the starting values is 3; the middle nodes count for more because they take part in more averages.</li>
+<li>After one step the degree-weighted average is (2 × 2 + 3 × 2 + 3 × 8/3 + 2 × 4)/10 = 26/10 = 2.6 again: each step preserves it, which is why it is the limit.</li>
+</ol>
+</div>
+</section>
+<section id="sources"><h2>Sources</h2>
+<ul class="lesson-sources">
+<li><a href="https://distill.pub/2021/gnn-intro/">Distill, A Gentle Introduction to Graph Neural Networks</a></li>
+</ul>
+<p class="note">The text, examples and figure on this page are original.</p>
+</section>
+<!-- lesson-sequence -->
+<nav class="lesson-sequence" aria-label="Lesson sequence"><a rel="prev" href="robot-learning.html">Builds on: Robot policies from human data</a><a rel="next" href="federated-learning.html">Next: Federated learning</a></nav>
+<!-- lesson-sequence -->
+</main><footer><div class="container footer-row"><div>Independent educational project. Not an official university website.</div><div class="footer-links"><a href="https://rhhanson-umd.github.io/">All courses ↗</a><a href="../resources.html">References</a><a href="https://github.com/RHHanson-UMD/RHHanson-UMD.github.io/blob/main/docs/RIGHTS.md" rel="noopener noreferrer">Rights &amp; takedown</a></div></div></footer>
+</body></html>

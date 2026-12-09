@@ -56,7 +56,8 @@ test('schema rejects unsafe, duplicate, empty, unknown and unregistered entries'
 test('plan text and every outline page have no dates, numbering or schedule wording',()=>{
  for(const value of strings(plan))assert.deepEqual(outlineWording(`<p>${escape(value)}</p>`),[],value);
  const outlines=[...files].filter(([name,text])=>name.startsWith('topics/')&&name.endsWith('.html')&&!isRedirect(text));
- assert.ok(outlines.length>=1);
+ // One outline page for each outline topic; when every topic is a lesson, every topic page is a redirect stub.
+ assert.equal(outlines.length,planTopics(plan).filter(t=>t.status==='outline').length);
  for(const [name,text] of outlines){assert.ok(text.includes(GENERATED_MARKER),name);assert.deepEqual(outlineWording(text),[],name);}
  for(const phrase of ['Planned','Coming soon','Not yet covered','Pending','Upcoming','TBD','To be added','Week 3','next week','later in the semester','the syllabus','Lecture 3','Sep 3'])
   for(const source of [`<p>${phrase}</p>`,`<title>${phrase}</title>`,`<a aria-label="${phrase}">x</a>`])assert.ok(outlineWording(source).length,source);
