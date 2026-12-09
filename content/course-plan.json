@@ -384,7 +384,12 @@
             "https://arxiv.org/abs/2204.03991",
             "https://youtu.be/RDs2e1C7Zb4"
           ],
-          "status": "outline"
+          "status": "lesson",
+          "pages": [
+            "lessons/min-max-optimization.html"
+          ],
+          "review": "min-max-optimization-practice",
+          "mastery": "min-max-optimization"
         }
       ]
     },

@@ -219,6 +219,17 @@
         "date": "2026-12-09",
         "by": "Claude Code implementation review"
       }
+    },
+    {
+      "figure_id": "gda-versus-extragradient",
+      "page": "lessons/min-max-optimization.html",
+      "basis": "original-computed",
+      "generator": "site/lessons/min-max-optimization-model.mjs (pure, deterministic) drawn by site/lessons/min-max-optimization.js",
+      "illustrates": "Simultaneous gradient descent–ascent and extragradient paths on the bilinear game f(x, y) = xy from (1, 0), with the per-step factors 1 + η² and 1 − η² + η⁴ on the squared distance to the equilibrium, and each method's final distance.",
+      "reviewed": {
+        "date": "2026-12-09",
+        "by": "Claude Code implementation review"
+      }
     }
   ]
 }
